@@ -1,61 +1,110 @@
 <style>
-    .big-card {
-        background-image: var(--bg);
-        background-position: 100%;
-        background-repeat: no-repeat;
-        background-size: cover;
-        border-radius: 20px;
-        padding: 8px;
-        min-height: 260px;
-    }
-    @media screen and (max-width: 1024px) {
-        .big-card {
-            background-image: var(--bg-m);
-            align-items: flex-end;
-            min-height: 712px;
-            display: flex;
-        }
-    }
-    .big-card__block {
-        -webkit-backdrop-filter: blur(15px);
-        backdrop-filter: blur(15px);
-        background-color: rgba(0, 0, 0, .5);
-        border-radius: 16px;
-        max-width: 548px;
-        padding: 24px;
-    }
-    @media screen and (max-width: 1024px) {
-        .big-card__block {
-            width: 100%;
-            max-width: unset;
-        }
-        .big-card__block a.coral-button {
-            justify-content: center;
-            width: 100%;
-        }
-    }
-    .big-card__title {
-        color: #fff;
-        margin-bottom: 8px;
-    }
-    .big-card .text {
-        color: #fff;
-    }
-    .big-card .coral-button {
-        margin-top: 16px;
-    }
-</style>
+	.big-card {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+		border-radius: 20px;
+		margin-top: 54px;
+		padding: 8px;
+		min-height: 260px;
+	}
 
+	.big-card__picture {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+	}
+
+	.big-card__photo {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: right;
+	}
+
+	@media screen and (max-width: 1024px) {
+		.big-card {
+			align-items: flex-end;
+			min-height: 712px;
+			display: flex;
+		}
+	}
+
+	.big-card__block {
+		-webkit-backdrop-filter: blur(15px);
+		backdrop-filter: blur(15px);
+		background-color: rgba(0, 0, 0, 0.5);
+		border-radius: 16px;
+		max-width: 548px;
+		padding: 24px;
+	}
+
+	@media screen and (max-width: 1024px) {
+		.big-card__block {
+			width: 100%;
+			max-width: unset;
+		}
+
+		.big-card__block a.coral-button {
+			justify-content: center;
+			width: 100%;
+		}
+	}
+
+	.big-card__title {
+		color: #fff;
+		margin-bottom: 8px;
+	}
+
+	.big-card .text {
+		color: #fff;
+	}
+
+	.big-card .coral-button {
+		margin-top: 8px;
+	}
+</style>
 <section class="coral">
-    <article>
-        <div class="wrapper">
-            <div class="big-card" style="--bg: url(//b2ccdn.coral.ru/content/landing-pages/turkey/stambul/bg.webp); --bg-m: url(//b2ccdn.coral.ru/content/landing-pages/turkey/stambul/bg_m.webp);">
-                <div class="big-card__block">
-                    <h2 class="big-card__title title-3"> Заголовок </h2>
-                    <p class="text"> В привычный для европейцев отпускной период – летом – в ОАЭ слишком жарко. Днем в тени от +38 до +42С и выше, а вода в Персидском заливе прогревается до +31-34С. До комфортной температуры вода за ночь остывает только на мелководье. Семейные отели в ОАЭ лучше всего адаптированы для таких жестких климатических условий. Но, большую часть времени придется проводить в закрытых помещениях и выходить на улицу только ночью. Это совершенно неприемлемо для малышей, поэтому для отдыха с детьми в ОАЭ лучше выбрать другой период.</p>
-                    <a href="" class="coral-button"> Забронировать тур </a>
-                </div>
-            </div>
-        </div>
-    </article>
+		<div>
+			<h2 class="title-1 mb-16">Где находится Стамбул?</h2>
+			<p class="text">
+				Стамбул омывается двумя морями: Чёрным и Мраморным, а пролив
+				Босфор делит его на две части. Стамбул одновременно находится в
+				Европе и Азии. В европейской части можно увидеть красивейшую
+				бухту, которая является символом города, – бухту Золотой Рог,
+				прогуляться по живописному Старому городу, заглянуть в портовый
+				район или посмотреть современные бизнес-центры в деловом районе.
+				В азиатской части Стамбула обустроены жилые районы с
+				традиционными домами и историческими памятниками.
+			</p>
+			<p class="text">
+				В Стамбуле находится как минимум половина
+				культурно-исторического наследия Турции. Этот город сочетает в
+				себе древние восточные традиции, современные реалии и
+				неповторимый турецкий колорит.
+			</p>
+			<div class="big-card">
+				<picture class="big-card__picture">
+					<source media="(max-width: 1024px)" srcset="https://b2ccdn.coral.ru/content/landing-pages/turkey/stambul/bg_m.webp" />
+					<img class="big-card__photo" src="https://b2ccdn.coral.ru/content/landing-pages/turkey/stambul/bg.webp" alt="Историческая архитектура Стамбула" width="1280" height="356" />
+				</picture>
+				<div class="big-card__block">
+					<h3 class="big-card__title title-3">
+						Историческая справка
+					</h3>
+					<p class="text">
+						Летопись Стамбула ведётся с середины VII века до н. э.
+						Тогда город назывался Византием. Позже Стамбул входил в
+						состав Римской империи, его назвали Новым Римом, затем
+						многие века город носил название Константинополь. Город
+						пережил периоды расцвета и упадка, видел смены
+						правителей и империй, множество войн. Стамбул на
+						протяжении своей долгой истории был резиденцией 10
+						римских императоров, 82 византийских императоров и 30
+						султанов Османской империи.
+					</p>
+					<a href="#" class="coral-button"> Забронировать тур </a>
+				</div>
+			</div>
+		</div>
 </section>

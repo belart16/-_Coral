@@ -1,136 +1,163 @@
 <style>
-    .airline-table {
-        width: 100%;
-        border-collapse: collapse;
-        background-color: #fff;
-        border-radius: 20px;
-        overflow: hidden
-    }
-    
-    .airline-table thead {
-        background-color: #0092d0
-    }
-    
-    .airline-table th {
-        color: #fff;
-        text-align: left;
-        padding: 16px 20px;
-        font-size: 16px;
-        font-weight: 600;
-        line-height: 24px
-    }
-    
-    .airline-table td {
-        padding: 16px 20px;
-        font-size: 16px;
-        line-height: 24px;
-        border-top: 1px solid rgba(0, 0, 0, .06);
-        vertical-align: top
-    }
-    
-    .airline-table tbody tr:nth-child(even) {
-        background-color: #f5f5f8
-    }
-    
-    .airline-table__wrap {
-        overflow-x: auto;
-        border-radius: 20px
-    }
-    
-    @media screen and (max-width: 768px) {
-    
-        .airline-table th,
-        .airline-table td {
-            padding: 12px 14px;
-            font-size: 14px;
-            line-height: 20px
-        }
-    }
-    
-</style>
+    .turkey-hotels__content {
+		width: 100%;
+		margin: 20px 0;
+	}
 
-<section class="coral">
-    <article>
-        <div class="wrapper">
-            <h2 class="title-1 mb-24"> Заголовок секции </h2>
-            <div class="airline-table__wrap">
-                <table class="airline-table">
-                    <thead>
-                        <tr>
-                            <th>Авиакомпания</th>
-                            <th>Параметры ручной клади (см)</th>
-                            <th>Вес ручной клади (кг)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>«Аэрофлот»</td>
-                            <td>55х40х25</td>
-                            <td>10 или 15 — в зависимости от класса</td>
-                        </tr>
-                        <tr>
-                            <td>«Россия»</td>
-                            <td>Рейсы: SU 6001-6999 55х40х25<br>Рейсы SU/FV 5501-5999 — 55х40х25</td>
-                            <td>Рейсы: SU 6001-6999: 10 или 15 — в зависимости от класса<br>Рейсы SU/FV 5501-5999: 5 или 10 в зависимости от класса</td>
-                        </tr>
-                        <tr>
-                            <td>«Уральские авиалинии»</td>
-                            <td>Обычно 55х40х25, а в бизнесе и комфорте — 2 сумки такой величины</td>
-                            <td>10 или 15 — в зависимости от класса</td>
-                        </tr>
-                        <tr>
-                            <td>S7 Airlines</td>
-                            <td>55х40х23 и 90х40х23 (для музыкального инструмента)</td>
-                            <td>10 или 15 — в зависимости от класса</td>
-                        </tr>
-                        <tr>
-                            <td>«Победа»</td>
-                            <td>Габариты всех личных вещей в совокупности — 36х30х27, либо ручная кладь до 15×36×30 см</td>
-                            <td>Нет</td>
-                        </tr>
-                        <tr>
-                            <td>Red Wings Airlines</td>
-                            <td>40х30х20, за доплату — 55х40х25</td>
-                            <td>5 или 10 (за доплату)</td>
-                        </tr>
-                        <tr>
-                            <td>Smartavia</td>
-                            <td>40х30х20</td>
-                            <td>10</td>
-                        </tr>
-                        <tr>
-                            <td>Utair</td>
-                            <td>40х30х20, в премиуме и евробизнесе — дополнительная сумка на 55х40х25</td>
-                            <td>5, в премиуме и евробизнесе — 5+10</td>
-                        </tr>
-                        <tr>
-                            <td>Nordwind</td>
-                            <td>40х30х20, для бизнеса и премиума — 50х40х20</td>
-                            <td>10 или 10+5 — в зависимости от класса</td>
-                        </tr>
-                        <tr>
-                            <td>AirSerbia</td>
-                            <td>23х40х55</td>
-                            <td>8</td>
-                        </tr>
-                        <tr>
-                            <td>Turkish Airlines</td>
-                            <td>23х40х55, а в бизнесе 2 сумки такого размера</td>
-                            <td>8 и 8+8 — в зависимости от класса</td>
-                        </tr>
-                        <tr>
-                            <td>Pegasus Airlines</td>
-                            <td>55х40х20</td>
-                            <td>8</td>
-                        </tr>
-                        <tr>
-                            <td>Emirates</td>
-                            <td>55х38х22</td>
-                            <td>В экономе — 7, в премиум-экономе — 10, в бизнесе и премиум-классе — две сумки по 7</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </article>
+	.turkey-hotels__content,
+	.turkey-hotels__content h2,
+	.turkey-hotels__content h3,
+	.turkey-hotels__content p,
+	.turkey-hotels__content td,
+	.turkey-hotels__content th,
+	.turkey-hotels__content strong {
+		color: #000000;
+		text-align: left;
+	}
+
+	.turkey-hotels__scroll {
+		position: relative;
+		margin-bottom: 20px;
+		border: 1px solid #ddd;
+		border-radius: 8px;
+		width: 100%;
+		max-width: 100%;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		background: #fff;
+	}
+
+	.turkey-hotels__scroll::-webkit-scrollbar {
+		height: 8px;
+	}
+	.turkey-hotels__scroll::-webkit-scrollbar-track {
+		background: #f1f1f1;
+		border-radius: 8px;
+	}
+	.turkey-hotels__scroll::-webkit-scrollbar-thumb {
+		background: #ccc;
+		border-radius: 8px;
+	}
+
+	.turkey-hotels__table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 16px;
+		min-width: 900px;
+		table-layout: auto;
+	}
+
+	.turkey-hotels__heading,
+	.turkey-hotels__cell {
+		padding: 12px 14px;
+		text-align: left;
+		border: 1px solid #ddd;
+		vertical-align: top;
+		line-height: 1.5;
+	}
+
+	.turkey-hotels__heading {
+		background-color: #e6f4ff;
+		font-weight: 700;
+		position: sticky;
+		top: 0;
+		z-index: 10;
+	}
+
+	.turkey-hotels__cell {
+		background-color: #ffffff;
+	}
+
+	.turkey-hotels__note {
+		font-size: 14px;
+		margin-top: 10px;
+		line-height: 1.4;
+		color: #000000;
+		opacity: 1;
+		text-align: left;
+	}
+
+	@media screen and (max-width: 768px) {
+		.turkey-hotels__content {
+			margin: 10px 0;
+		}
+		.turkey-hotels__heading,
+		.turkey-hotels__cell {
+			font-size: 14px;
+			padding: 10px;
+		}
+	}
+</style>
+<section class="coral turkey-hotels">
+		<div>
+			<div class="turkey-hotels__content">
+				<h2 class="title-1 mb-16"></h2>
+				<p class="text mb-8"></p>
+				<h3 class="title-3 mb-16"></h3>
+
+				<div class="turkey-hotels__scroll" tabindex="0" role="region" aria-label="Таблица отелей">
+					<table class="turkey-hotels__table">
+						<thead>
+							<tr>
+								<th class="turkey-hotels__heading" scope="col"></th>
+								<th class="turkey-hotels__heading" scope="col"></th>
+								<th class="turkey-hotels__heading" scope="col"></th>
+								<th class="turkey-hotels__heading" scope="col"></th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td class="turkey-hotels__cell">
+									<strong></strong><br />
+								</td>
+								<td class="turkey-hotels__cell"></td>
+								<td class="turkey-hotels__cell">
+									<strong></strong><br />
+								</td>
+								<td class="turkey-hotels__cell">
+									<strong></strong><br />
+								</td>
+							</tr>
+							<tr>
+								<td class="turkey-hotels__cell">
+									<strong></strong><br />
+								</td>
+								<td class="turkey-hotels__cell"></td>
+								<td class="turkey-hotels__cell">
+									<strong></strong><br />
+								</td>
+								<td class="turkey-hotels__cell">
+									<strong></strong><br />
+								</td>
+							</tr>
+							<tr>
+								<td class="turkey-hotels__cell">
+									<strong></strong><br />
+								</td>
+								<td class="turkey-hotels__cell"></td>
+								<td class="turkey-hotels__cell">
+									<strong></strong><br />
+								</td>
+								<td class="turkey-hotels__cell">
+									<strong></strong><br />
+								</td>
+							</tr>
+							<tr>
+								<td class="turkey-hotels__cell">
+									<strong></strong><br />
+								</td>
+								<td class="turkey-hotels__cell"></td>
+								<td class="turkey-hotels__cell">
+									<strong></strong><br />
+								</td>
+								<td class="turkey-hotels__cell">
+									<strong></strong><br />
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<p class="turkey-hotels__note"></p>
+			</div>
+		</div>
 </section>

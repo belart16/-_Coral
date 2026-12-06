@@ -36,10 +36,11 @@
   .hero .count { display:inline-block; background:var(--tint); color:var(--brand); font-weight:700;
     border-radius:999px; padding:2px 11px; font-size:13px; }
 
-  /* заголовки групп в справочнике */
+  /* заголовки групп в справочнике — в едином стиле с «Блоки страницы» / «Импорт текстовки» (.cb-h) */
   .grp-head { font:800 10px/1 'Manrope',sans-serif; text-transform:uppercase; letter-spacing:.8px;
     color:var(--muted); margin:32px 0 29px; }
-  /* первый заголовок группы — ближе к верху страницы */
+  /* первый заголовок группы — на той же высоте, что «Блоки страницы» в сборщике (текст центрирован в колонтитуле 40px),
+     чтобы при переключении вкладок справочник не «съезжал» вверх */
   #blocks-root .grp-head:first-child { margin-top:15px; }
 
   .block { background:var(--card); border:1px solid var(--line); border-radius:20px;
@@ -76,6 +77,14 @@
   .help-btn svg { flex:none; }
 
   .code-box { position:relative; }
+  /* сверка со справочником: HTML/скрипт блока разошёлся со сборщиком */
+  .drift-warn { margin:0 0 10px; padding:12px 16px; border:1px solid #f0c36d; border-radius:14px;
+    background:#fff8e6; color:#6b4a00; font-size:13px; line-height:1.55; }
+  .drift-warn ul { margin:6px 0 0; padding-left:18px; }
+  .drift-warn code { font-size:12px; background:rgba(0,0,0,.05); padding:1px 5px; border-radius:6px; word-break:break-all; }
+  .nav-link.has-drift .nav-txt::after { content:''; display:inline-block; width:7px; height:7px; margin-left:6px;
+    border-radius:50%; background:#e5a000; vertical-align:middle; }
+  .nav-link.has-drift .nav-ico { box-shadow:0 0 0 2px #e5a000; } /* свёрнутое меню: видны только значки */
   pre.code { margin:0; background:var(--code-bg); color:var(--code-ink); border:1px solid var(--code-line);
     border-radius:14px; padding:16px 18px; overflow:hidden; font-size:12.5px; line-height:1.7;
     height:auto; min-height:0; max-height:500px; resize:vertical; }
@@ -239,11 +248,11 @@
     }
     aside.open { transform:translateX(0); }
     .rail-inner {
-      display:flex; flex-direction:column;
+      display:flex; flex-direction:column; height:100%;
       padding:0 0 calc(env(safe-area-inset-bottom) + 16px); overflow:hidden;
     }
 
-    /* шапка меню: логотип Coral */
+    /* шапка меню: логотип Coral — как на компьютере */
     .rail-brand {
       display:flex; align-items:center; flex:0 0 auto;
       padding:calc(env(safe-area-inset-top) + 20px) 16px 16px;

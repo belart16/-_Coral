@@ -40,7 +40,7 @@ window.imgFallback = function (img) {
 let INSTR_IMAGES = {};   
 let DESCRIPTIONS = {};   
 
-/* рендер инструкции */
+/* рендер инструкции (те же маркеры, что в сборщике) */
 function imgRow(spec) {
   const parts = spec.split('|').map((s) => s.trim());
   const cells = [];
@@ -150,7 +150,7 @@ async function loadCode(v) {
     let txt = res.ok ? await res.text() : '/* не удалось загрузить ' + v.code + ' */';
     // Страховка: убрать скрипт авто-перезагрузки, если сервер (напр. Live Server) его вставил
     txt = txt.replace(/\s*<!-- Code injected by live-server -->[\s\S]*?<\/script>/g, '');
-    el.textContent = txt;
+    el.textContent = window.CoralAssembler.formatCode(txt);
   } catch (e) {
     el.textContent = '/* ошибка загрузки ' + v.code + ' */';
   }
@@ -265,15 +265,6 @@ function wire() {
   if (fab) fab.addEventListener('click', openNav);
   if (navClose) navClose.addEventListener('click', closeNav);
   if (backdrop) backdrop.addEventListener('click', closeNav);
-
-  /* закрепление рельса открытым */
-  const pin = document.getElementById('rail-pin');
-  pin.addEventListener('click', () => {
-    const on = document.body.classList.toggle('rail-pinned');
-    pin.setAttribute('aria-pressed', on ? 'true' : 'false');
-    pin.classList.toggle('is-active', on);
-  });
-  document.querySelector('.rail-brand').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
   // при клике по пункту меню блокируем scroll-spy, чтобы подсветка не «пробегала»
   // по промежуточным блокам во время плавной прокрутки к цели

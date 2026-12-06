@@ -1,141 +1,120 @@
 <style>
-    .banner {
-        background-image: url(https://b2ccdn.coral.ru/content/img/turkey/main_banner_stambdesc.webp);
-        background-position: 50%;
-        background-repeat: no-repeat;
-        background-size: cover;
-        border-radius: 20px;
-        width: 100%;
-        height: 520px;
-        position: relative;
-    }
-    
-    @media screen and (max-width: 1280px) {
-        .banner {
-            height: 420px
-        }
-    }
-    
-    @media screen and (max-width: 1024px) {
-        .banner {
-            height: 380px
-        }
-    }
-    
-    @media screen and (max-width: 768px) {
-        .banner {
-            height: 520px;
-            margin-top: 0;
-            background-image: url(https://b2ccdn.coral.ru/content/img/turkey/main_banner_stambmob.webp);
-        }
-    }
-    
-    .banner__content {
-        flex-direction: column;
-        justify-content: center;
-        height: 100%;
-        padding-left: 64px;
-        padding-right: 64px;
-        display: flex
-    }
-    
-    @media screen and (max-width: 768px) {
-        .banner__content {
-            padding-left: 32px;
-            padding-right: 32px
-        }
-    }
-    
-    @media screen and (max-width: 768px) {
-        .banner__content {
-            justify-content: flex-start;
-            padding: 24px
-        }
-    }
-    
-    .banner__title {
-        color: #fff;
-        margin-bottom: 12px;
-        font-size: 56px;
-        font-weight: 300;
-        line-height: 64px
-    }
-    
-    @media screen and (max-width: 1280px) {
-        .banner__title {
-            font-size: 40px;
-            line-height: 48px
-        }
-    }
-    
-    @media screen and (max-width: 768px) {
-        .banner__title {
-            font-size: 32px;
-            line-height: 40px
-        }
-    }
-    
-    .banner__subtitle {
-        color: #fff;
-        font-size: 20px;
-        line-height: 28px
-    }
-    
-    @media screen and (max-width: 1280px) {
-        .banner__subtitle {
-            font-size: 16px;
-            line-height: 24px
-        }
-    }
-    
-    .banner__button {
-        font-weight: 600;
-        color: #000 !important;
-        background-color: #fff;
-        border: 1px solid #fff;
-        border-radius: 48px;
-        align-items: center;
-        width: fit-content;
-        height: 48px;
-        margin-top: 24px;
-        padding-left: 20px;
-        padding-right: 20px;
-        font-size: 16px;
-        line-height: 20px;
-        text-decoration: none !important;
-        display: flex
-    }
-    
-    .banner__button:hover {
-        color: #077dad !important;
-        border: 1px solid #077dad
-    }
-    
-    .banner__label {
-        background-color: rgba(255, 255, 255, .8);
-        border-radius: 16px;
-        align-items: center;
-        gap: 8px;
-        height: 40px;
-        padding-left: 12px;
-        padding-right: 12px;
-        display: flex;
-        position: absolute;
-        bottom: 16px;
-        right: 16px;
-    }
-    
+	.hotel-banner {
+		box-sizing: border-box;
+		color: #000;
+		background: #f0ab00 url(https://b2ccdn.coral.ru/content/landing-pages/new-kv-coral/assets/banner-background.webp) center / cover no-repeat;
+		border-radius: 20px;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: minmax(0, 1fr);
+		gap: 16px;
+		min-height: 520px;
+		padding: 16px;
+	}
+
+	.hotel-banner__content {
+		-webkit-backdrop-filter: blur(14px);
+		backdrop-filter: blur(14px);
+		background: #fff6;
+		border-radius: 12px;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: flex-start;
+		padding: 40px 60px;
+	}
+
+	.hotel-banner__title {
+		margin: 0 0 12px;
+		font-size: 48px;
+		font-weight: 300;
+		line-height: 64px;
+	}
+
+	.hotel-banner__subtitle {
+		margin: 0 0 12px;
+		font-size: 20px;
+		line-height: 28px;
+		letter-spacing: 0.8px;
+	}
+
+	.hotel-banner__image {
+		position: relative;
+		border-radius: 12px;
+		overflow: hidden;
+	}
+
+	.hotel-banner__image img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: right;
+	}
+
+	@media screen and (max-width: 1280px) {
+		.hotel-banner__content {
+			padding: 24px 32px;
+		}
+
+		.hotel-banner__title {
+			font-size: 32px;
+			line-height: 44px;
+		}
+
+		.hotel-banner__subtitle {
+			font-size: 16px;
+			line-height: 24px;
+		}
+	}
+
+	@media screen and (max-width: 768px) {
+		.hotel-banner {
+			background-position: right;
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: auto 326px;
+			gap: 12px;
+			min-height: 0;
+			padding: 12px;
+		}
+
+		.hotel-banner__content {
+			box-sizing: border-box;
+			min-height: 326px;
+			padding: 28px 32px;
+		}
+
+		.hotel-banner__title {
+			line-height: 42px;
+		}
+
+		.hotel-banner__subtitle {
+			letter-spacing: 0;
+		}
+	}
+
+	@media screen and (max-width: 375px) {
+		.hotel-banner__content {
+			padding-inline: 20px;
+		}
+	}
 </style>
 
 <section class="coral">
-    <article>
-        <div class="wrapper">
-            <div class="banner">
-                <div class="banner__content">
-                    <h1 class="banner__title"> 7 причин провести день <br>на Принцевых островах — <br>в дачном пригороде<br> Стамбула </h1>
-                    <a href="#hotels" class="banner__button"> Выбрать тур </a>
-                </div>
-            </div>
-        </div>
-    </article>
+	<div class="hotel-banner">
+		<div class="hotel-banner__content">
+			<h1 class="hotel-banner__title">
+				Топ 10 отелей для отдыха на Шри-Ланке по рейтингам за два года
+			</h1>
+			<p class="hotel-banner__subtitle">Отправьтесь в край северного сияния</p>
+			<a href="#" class="coral-button hotel-banner__button">Выбрать тур</a>
+		</div>
+		<div class="hotel-banner__image">
+			<img
+				src="https://b2ccdn.coral.ru/content/landing-pages/new-kv-coral/assets/banner-hotel.webp"
+				alt="Отель с бассейном на тропическом побережье"
+			/>
+		</div>
+	</div>
 </section>

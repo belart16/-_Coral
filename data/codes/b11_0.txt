@@ -1,48 +1,70 @@
 <style>
-    .pad {
-        grid-auto-rows: minmax(88px, auto);
-    }
-    .pad__block {
-        background-color: #d2e9fb;
-        border-radius: 20px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 16px 32px;
-    }
+	.pad {
+		grid-gap: 24px;
+		grid-template-columns: repeat(6, 1fr);
+		grid-auto-rows: minmax(88px, auto);
+		display: grid;
+	}
+
+	.pad--4 .pad__block {
+		grid-column: span 3;
+	}
+
+	.pad--5 .pad__block:nth-child(-n + 2) {
+		grid-column: span 3;
+	}
+
+	.pad--5 .pad__block:nth-last-child(-n + 3) {
+		grid-column: span 2;
+	}
+
+	.pad--6 .pad__block {
+		grid-column: span 2;
+	}
+
+	@media screen and (max-width: 768px) {
+		.pad--4 .pad__block,
+		.pad--5 .pad__block:nth-child(-n + 2),
+		.pad--5 .pad__block:nth-last-child(-n + 3),
+		.pad--6 .pad__block {
+			grid-column: auto;
+		}
+
+		.pad {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.pad__block {
+		background-color: #d2e9fb;
+		border-radius: 20px;
+		align-items: center;
+		padding-left: 32px;
+		padding-right: 32px;
+		display: flex;
+	}
 </style>
-
 <section class="coral">
-    <article>
-        <div class="wrapper">
-            <h2 class="title-1 mb-24"> Заголовок секции </h2>
-            <div class="pad grid-auto grid-auto--5">
-
-                <!-- Плашка -->
-                <div class="pad__block">
-                    <p class="text"> Местные сладости: пахлава, рахат-лукум, пишмание </p>
-                </div>
-
-                <!-- Плашка -->
-                <div class="pad__block">
-                    <p class="text"> Турецкий чай </p>
-                </div>
-
-                <!-- Плашка -->
-                <div class="pad__block">
-                    <p class="text"> Изделия из кожи </p>
-                </div>
-
-                <!-- Плашка -->
-                <div class="pad__block">
-                    <p class="text"> Антиквариат </p>
-                </div>
-
-                <!-- Плашка -->
-                <div class="pad__block">
-                    <p class="text"> Ювелирные украшения </p>
-                </div>
-            </div>
-        </div>
-    </article>
+		<div>
+			<h2 class="title-1 mb-16">Что привезти из Стамбула?</h2>
+			<div class="pad pad--5">
+				<div class="pad__block">
+					<p class="text">
+						Местные сладости: пахлава, рахат-лукум, пишмание
+					</p>
+				</div>
+				<div class="pad__block">
+					<p class="text">Турецкий чай</p>
+				</div>
+				<div class="pad__block">
+					<p class="text">Изделия из кожи</p>
+				</div>
+				<div class="pad__block">
+					<p class="text">Антиквариат</p>
+				</div>
+				<div class="pad__block">
+					<p class="text">Ювелирные украшения</p>
+				</div>
+			</div>
+		</div>
 </section>

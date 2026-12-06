@@ -1,44 +1,15 @@
 {
   "title": "Справочник кода — библиотека блоков",
-  "subtitle_html": "Конструктор страниц Coral Travel &nbsp;·&nbsp; <span class=\"count\">{TOTAL} блоков</span> &nbsp;·&nbsp; нажмите «Копировать» и вставьте блок в нужный виджет CMS.",
-  "instruction_images": {
-    "accordion-site": "accordion-site.png",
-    "accordion-tz": "accordion-tz.png",
-    "banner-site": "banner-site.png",
-    "banner-tz": "banner-tz.png",
-    "cards-site": "cards-site.png",
-    "cards-tz": "cards-tz.png",
-    "checkmark-site": "checkmark-site.png",
-    "checkmark-tz": "checkmark-tz.png",
-    "herobanner-site": "herobanner-site.png",
-    "herobanner-tz": "herobanner-tz.png",
-    "iconblocks-site": "iconblocks-site.png",
-    "iconblocks-tz": "iconblocks-tz.png",
-    "introtext-site": "introtext-site.png",
-    "introtext-tz": "introtext-tz.png",
-    "numberblocks-site": "numberblocks-site.png",
-    "numberblocks-tz": "numberblocks-tz.png",
-    "slider-site": "slider-site.png",
-    "slider-tz": "slider-tz.png",
-    "textblock-site": "textblock-site.png",
-    "textblock-tz": "textblock-tz.png",
-    "textblocks-site": "textblocks-site.png",
-    "textblocks-tz": "textblocks-tz.png",
-    "textimage-site": "textimage-site.png",
-    "textimage-tz": "textimage-tz.png",
-    "wrapper-code": "wrapper-code.png",
-    "wrapper-mt1-code": "wrapper-mt1-code.png",
-    "wrapper-mt1-visual": "wrapper-mt1-visual.png",
-    "wrapper-visual": "wrapper-visual.png"
-  },
+  "subtitle_html": "Эталонные шаблоны Coral Travel · <span class=\"count\">{TOTAL} блоков</span>",
+  "instruction_images": {},
   "groups": [
     {
-      "title": "Глобальный слой",
+      "title": "Эталонные шаблоны Coral",
       "blocks": [
         {
           "slug": "b00",
           "name": "Общие стили",
-          "purpose": "Глобальный слой. Вставляется на каждую страницу первым, пользователю не виден.",
+          "purpose": "Эталон Coral · Общие стили",
           "variants": [
             {
               "vslug": "b00_0",
@@ -47,379 +18,225 @@
               "preview": null
             }
           ]
-        }
-      ]
-    },
-    {
-      "title": "Каркас страницы",
-      "blocks": [
+        },
         {
           "slug": "b01",
-          "name": "Баннер",
-          "purpose": "Главный блок с картинкой и заголовком вверху страницы.",
+          "name": "Баннер для НЛП страниц",
+          "purpose": "Эталон Coral · Баннер для НЛП страниц",
           "variants": [
             {
               "vslug": "b01_0",
               "label": null,
               "code": "codes/b01_0.txt",
-              "preview": "b01_0.jpg"
+              "preview": "reference-b01.png"
             }
           ]
         },
         {
           "slug": "b02",
-          "name": "Навигация",
-          "purpose": "Якорное меню по разделам страницы.",
+          "name": "Навигация (панель якорей)",
+          "purpose": "Эталон Coral · Навигация (панель якорей)",
           "variants": [
             {
               "vslug": "b02_0",
               "label": null,
               "code": "codes/b02_0.txt",
-              "preview": "b02_0.jpg"
-            }
-          ]
-        },
-        {
-          "slug": "b03",
-          "name": "Подводка (свободный текст)",
-          "purpose": "Вводный свободный текст после навигации.",
-          "variants": [
-            {
-              "vslug": "b03_0",
-              "label": null,
-              "code": "codes/b03_0.txt",
-              "preview": "b03_0.jpg"
+              "preview": "reference-b02.png"
             }
           ]
         },
         {
           "slug": "b04",
           "name": "Контакты",
-          "purpose": "Финальный блок со звонками.",
+          "purpose": "Эталон Coral · Контакты",
           "variants": [
             {
               "vslug": "b04_0",
               "label": null,
               "code": "codes/b04_0.txt",
-              "preview": "b04_0.jpg"
+              "preview": "reference-b04.png"
             }
           ]
-        }
-      ]
-    },
-    {
-      "title": "Сеточные карточки",
-      "blocks": [
+        },
         {
           "slug": "b05",
           "name": "Карточки",
-          "purpose": "Картинка сверху, заголовок, текст. Выберите вариант шапки — с картинкой или без.",
+          "purpose": "Эталон Coral · Карточки",
           "variants": [
             {
               "vslug": "b05_0",
-              "label": "Без картинки",
+              "label": null,
               "code": "codes/b05_0.txt",
-              "preview": "b05_0.jpg"
-            },
-            {
-              "vslug": "b05_1",
-              "label": "С картинкой · заголовок вне блока",
-              "code": "codes/b05_1.txt",
-              "preview": "b05_1.jpg"
-            },
-            {
-              "vslug": "b05_2",
-              "label": "С картинкой · заголовок внутри блока",
-              "code": "codes/b05_2.txt",
-              "preview": "b05_2.jpg"
-            }
-          ]
-        },
-        {
-          "slug": "b07",
-          "name": "Плашки с галочками",
-          "purpose": "Короткие пункты-достоинства с галочкой. Выберите вариант шапки — с картинкой или без.",
-          "variants": [
-            {
-              "vslug": "b07_0",
-              "label": "Без картинки",
-              "code": "codes/b07_0.txt",
-              "preview": "b07_0.jpg"
-            },
-            {
-              "vslug": "b07_1",
-              "label": "С картинкой · заголовок вне блока",
-              "code": "codes/b07_1.txt",
-              "preview": "b07_1.jpg"
-            },
-            {
-              "vslug": "b07_2",
-              "label": "С картинкой · заголовок внутри блока",
-              "code": "codes/b07_2.txt",
-              "preview": "b07_2.jpg"
-            }
-          ]
-        },
-        {
-          "slug": "b08",
-          "name": "Плашки с заголовком",
-          "purpose": "Белые плашки с заголовком и пояснением. Выберите вариант шапки — с картинкой или без.",
-          "variants": [
-            {
-              "vslug": "b08_0",
-              "label": "Без картинки",
-              "code": "codes/b08_0.txt",
-              "preview": "b08_0.png"
-            },
-            {
-              "vslug": "b08_1",
-              "label": "С картинкой · заголовок вне блока",
-              "code": "codes/b08_1.txt",
-              "preview": "b08_1.png"
-            },
-            {
-              "vslug": "b08_2",
-              "label": "С картинкой · заголовок внутри блока",
-              "code": "codes/b08_2.txt",
-              "preview": "b08_2.png"
-            }
-          ]
-        },
-        {
-          "slug": "b09",
-          "name": "Плашки с цифрами",
-          "purpose": "Пронумерованные шаги или пункты. Выберите вариант шапки — с картинкой или без.",
-          "variants": [
-            {
-              "vslug": "b09_0",
-              "label": "Без картинки",
-              "code": "codes/b09_0.txt",
-              "preview": "b09_0.jpg"
-            },
-            {
-              "vslug": "b09_1",
-              "label": "С картинкой · заголовок вне блока",
-              "code": "codes/b09_1.txt",
-              "preview": "b09_1.jpg"
-            },
-            {
-              "vslug": "b09_2",
-              "label": "С картинкой · заголовок внутри блока",
-              "code": "codes/b09_2.txt",
-              "preview": "b09_2.jpg"
+              "preview": "reference-b05.png"
             }
           ]
         },
         {
           "slug": "b10",
-          "name": "Плашки с иконками",
-          "purpose": "Пункты с иконкой и заголовком. Выберите вариант шапки — с картинкой или без.",
+          "name": "Текст с иконкой",
+          "purpose": "Эталон Coral · Текст с иконкой",
           "variants": [
             {
               "vslug": "b10_0",
-              "label": "Без картинки",
+              "label": null,
               "code": "codes/b10_0.txt",
-              "preview": "b10_0.jpg"
-            },
-            {
-              "vslug": "b10_1",
-              "label": "С картинкой · заголовок вне блока",
-              "code": "codes/b10_1.txt",
-              "preview": "b10_1.jpg"
-            },
-            {
-              "vslug": "b10_2",
-              "label": "С картинкой · заголовок внутри блока",
-              "code": "codes/b10_2.txt",
-              "preview": "b10_2.jpg"
+              "preview": "reference-b10.png"
             }
           ]
         },
         {
           "slug": "b11",
-          "name": "Плашки с текстом",
-          "purpose": "Ряд коротких текстовых плашек одинаковой высоты.",
+          "name": "Плашка с текстом",
+          "purpose": "Эталон Coral · Плашка с текстом",
           "variants": [
             {
               "vslug": "b11_0",
               "label": null,
               "code": "codes/b11_0.txt",
-              "preview": "b11_0.jpg"
+              "preview": "reference-b11.png"
             }
           ]
-        }
-      ]
-    },
-    {
-      "title": "Панельные",
-      "blocks": [
+        },
         {
           "slug": "b12",
           "name": "Текст с картинкой",
-          "purpose": "Чередующийся блок «текст + картинка». Выберите сторону и положение заголовка.",
+          "purpose": "Эталон Coral · Текст с картинкой",
           "variants": [
             {
               "vslug": "b12_0",
-              "label": "Картинка справа · заголовок вне блока",
+              "label": null,
               "code": "codes/b12_0.txt",
-              "preview": "b12_0.jpg"
-            },
-            {
-              "vslug": "b12_1",
-              "label": "Картинка слева · заголовок вне блока",
-              "code": "codes/b12_1.txt",
-              "preview": "b12_1.jpg"
-            },
-            {
-              "vslug": "b12_2",
-              "label": "Картинка справа · заголовок внутри блока",
-              "code": "codes/b12_2.txt",
-              "preview": "b12_2.jpg"
-            },
-            {
-              "vslug": "b12_3",
-              "label": "Картинка слева · заголовок внутри блока",
-              "code": "codes/b12_3.txt",
-              "preview": "b12_3.jpg"
+              "preview": "reference-b12.png"
             }
           ]
         },
         {
           "slug": "b13",
-          "name": "Текстовый блок + ссылки",
-          "purpose": "Текстовый блок (панель без картинки) со ссылками.",
+          "name": "Текстовый блок",
+          "purpose": "Эталон Coral · Текстовый блок",
           "variants": [
             {
               "vslug": "b13_0",
               "label": null,
               "code": "codes/b13_0.txt",
-              "preview": "b13_0.jpg"
+              "preview": "reference-b13.png"
             }
           ]
-        }
-      ]
-    },
-    {
-      "title": "Интерактивные",
-      "blocks": [
+        },
         {
           "slug": "b14",
           "name": "Слайдер",
-          "purpose": "Горизонтальная карусель карточек (Swiper). Выберите вариант шапки — с картинкой или без.",
+          "purpose": "Эталон Coral · Слайдер",
           "variants": [
             {
               "vslug": "b14_0",
-              "label": "Без картинки",
+              "label": null,
               "code": "codes/b14_0.txt",
-              "preview": "b14_0.jpg"
-            },
-            {
-              "vslug": "b14_1",
-              "label": "С картинкой · заголовок вне блока",
-              "code": "codes/b14_1.txt",
-              "preview": "b14_1.jpg"
-            },
-            {
-              "vslug": "b14_2",
-              "label": "С картинкой · заголовок внутри блока",
-              "code": "codes/b14_2.txt",
-              "preview": "b14_2.jpg"
+              "preview": "reference-b14.png"
             }
           ]
         },
         {
           "slug": "b15",
-          "name": "Раскрывашка (аккордеон) с микроразметкой",
-          "purpose": "Сворачиваемые «вопрос → ответ», обычно FAQ.",
+          "name": "Вопросы и ответы (FAQ) с микроразметкой",
+          "purpose": "Эталон Coral · Вопросы и ответы (FAQ) с микроразметкой",
           "variants": [
             {
               "vslug": "b15_0",
               "label": null,
               "code": "codes/b15_0.txt",
-              "preview": "b15_0.jpg"
+              "preview": "reference-b15.png"
             }
           ]
         },
         {
           "slug": "b16",
           "name": "Табы",
-          "purpose": "Переключение контента по вкладкам.",
+          "purpose": "Эталон Coral · Табы",
           "variants": [
             {
               "vslug": "b16_0",
               "label": null,
               "code": "codes/b16_0.txt",
-              "preview": "b16_0.jpg"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "title": "Специальные",
-      "blocks": [
-        {
-          "slug": "b21",
-          "name": "Отели",
-          "purpose": "Карточки отелей с фотографиями и описаниями под общим вводным абзацем.",
-          "variants": [
-            {
-              "vslug": "b21_0",
-              "label": null,
-              "code": "codes/b21_0.txt",
-              "preview": "b21_0.png"
+              "preview": "reference-b16.png"
             }
           ]
         },
         {
           "slug": "b17",
           "name": "Текст на большой картинке",
-          "purpose": "Крупная карточка с фоновой картинкой и плашкой текста.",
+          "purpose": "Эталон Coral · Текст на большой картинке",
           "variants": [
             {
               "vslug": "b17_0",
               "label": null,
               "code": "codes/b17_0.txt",
-              "preview": "b17_0.jpg"
+              "preview": "reference-b17.png"
             }
           ]
         },
         {
           "slug": "b18",
           "name": "Климат",
-          "purpose": "Блок погоды и климата по месяцам.",
+          "purpose": "Эталон Coral · Климат",
           "variants": [
             {
               "vslug": "b18_0",
               "label": null,
               "code": "codes/b18_0.txt",
-              "preview": "b18_0.jpg"
+              "preview": "reference-b18.png"
             }
           ]
         },
         {
           "slug": "b19",
           "name": "Таблица",
-          "purpose": "Таблица (например, авиарейсы).",
+          "purpose": "Эталон Coral · Таблица",
           "variants": [
             {
               "vslug": "b19_0",
               "label": null,
               "code": "codes/b19_0.txt",
-              "preview": "b19_0.jpg"
+              "preview": "reference-b19.png"
             }
           ]
         },
         {
           "slug": "b20",
           "name": "SEO ссылки",
-          "purpose": "Перелинковка: колонки списков ссылок в аккордеоне.",
+          "purpose": "Эталон Coral · SEO ссылки",
           "variants": [
             {
               "vslug": "b20_0",
               "label": null,
               "code": "codes/b20_0.txt",
-              "preview": "b20_0.jpg"
+              "preview": "reference-b20.png"
+            }
+          ]
+        },
+        {
+          "slug": "b21",
+          "name": "Отели",
+          "purpose": "Эталон Coral · Отели",
+          "variants": [
+            {
+              "vslug": "b21_0",
+              "label": null,
+              "code": "codes/b21_0.txt",
+              "preview": "reference-b21.png"
+            }
+          ]
+        },
+        {
+          "slug": "b22",
+          "name": "Раскрывашка (аккордеон)",
+          "purpose": "Эталон Coral · Раскрывашка (аккордеон)",
+          "variants": [
+            {
+              "vslug": "b22_0",
+              "label": null,
+              "code": "codes/b22_0.txt",
+              "preview": "reference-b22.png"
             }
           ]
         }
