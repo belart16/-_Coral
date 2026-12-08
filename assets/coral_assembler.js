@@ -146,8 +146,11 @@
     n.classList.toggle('panel--reverse', !!s.reverse);
     heading(n, '.panel__info h3', s.panelHeading, s.panelLevel != null ? s.panelLevel : 3, s.panelSize);
     paragraphs(n.querySelector('.panel__info'), s.paragraphs || []);
-    image(n, '.panel__photo', s.img, s.panelHeading || s.title);
-    var label = n.querySelector('.panel__label'); if (s.location) set(label, '.panel__label-text', s.location); else label.remove();
+    if (s.noImage) n.querySelector('.panel__img').remove();
+    else {
+      image(n, '.panel__photo', s.img, s.panelHeading || s.title);
+      var label = n.querySelector('.panel__label'); if (s.location) set(label, '.panel__label-text', s.location); else label.remove();
+    }
     var buttons = n.querySelectorAll('.panel__buttons a');
     button(n, '.panel__buttons a:first-child', s.btnHref, s.btnText || 'Выбрать тур');
     if (buttons[1]) { if (s.btnHref2) { buttons[1].setAttribute('href', url(s.btnHref2)); content(buttons[1], s.btnText2 || 'Подробнее'); } else buttons[1].remove(); }

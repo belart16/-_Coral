@@ -142,7 +142,7 @@
   var DRIFT_CASES = {
     b01_0:['banner'], b02_0:['nav'], b04_0:['contacts'], b05_0:['cards'],
     b10_0:['grid',{family:'b10'}], b11_0:['grid',{family:'b11'}], b12_0:['panel'],
-    b13_0:['textpanel'], b14_0:['slider'], b15_0:['faq'], b16_0:['tabs'],
+    b13_0:['text',{heading:'Заголовок',btnHref:'#hotels',btnText:'Выбрать тур'}], b14_0:['slider'], b15_0:['faq'], b16_0:['tabs'],
     b17_0:['bigimage'], b18_0:['climate'], b19_0:['table'], b20_0:['seolinks'],
     b21_0:['hotelgrid'], b22_0:['accordion']
   };
@@ -296,33 +296,29 @@
 
   // --- многопанельный «текст с картинкой» ---
   function isPanelList(b) { return b && typeof b === 'object' && b.items; }
-  // содержимое панели: смесь абзацев (строки) и списков ({ordered, items}); у абзацев рядом со списком — отступы
+  // Содержимое панели: абзацы (строки) и списки ({ordered, items}).
   function panelBodyHtml(blocks) {
     return (blocks || []).map(function(b){
       if(isPanelList(b)) return '<'+(b.ordered?'ol':'ul')+'>'+b.items.map(function(x){return '<li class="text">'+br(x)+'</li>';}).join('')+'</'+(b.ordered?'ol':'ul')+'>';
       return '<p class="text">'+br(b)+'</p>';
     }).join('');
   }
-  // textOnly: блок без картинок (textpanel) ИЛИ у этой конкретной части картинки нет (пустой URL) → просто текст, без panel__img
-  function panelIsTextOnly(it, noImg) { return !!noImg || !String(it && it.img == null ? '' : it.img).trim(); }
   function renderPanels(s, noImg) {
     var items=s.panels||[], imageIndex=0;
     return items.map(function(it,i){
-      var textOnly=panelIsTextOnly(it,noImg), inside=!noImg && s.headingInside;
+      var textOnly=!!noImg || !String(it.img || '').trim(), inside=!noImg && s.headingInside;
       var args={anchor:i?'':s.anchor, title:i||inside?'':s.heading, introParas:i||inside?[]:(s.introParas||splitParas(s.intro||'')),
         level:s.level,titleSize:s.titleSize,panelHeading:it.heading,panelLevel:it.level,panelSize:it.titleSize,
-        paragraphs:[],img:it.img,btnHref:it.btnHref,btnText:it.btnText,btnHref2:it.btnHref2,btnText2:it.btnText2,location:it.location,
+        paragraphs:[],img:it.img,noImage:textOnly,btnHref:it.btnHref,btnText:it.btnText,btnHref2:it.btnHref2,btnText2:it.btnText2,location:it.location,
         reverse:textOnly?false:(imageIndex++%2?!s.reverse:!!s.reverse)};
-      var html=textOnly ? CA.renderText({heading:args.title,level:s.level,titleSize:s.titleSize,paragraphs:[],btnHref:it.btnHref,btnText:it.btnText}) : CA.renderPanel(args);
-      var t=document.createElement('template'); t.innerHTML=html;
-      var section=t.content.firstElementChild, box=textOnly?section.firstElementChild:section.querySelector('.panel__info');
-      box.querySelectorAll(':scope > p.text').forEach(function(n){n.remove();});
+      var t=document.createElement('template'); t.innerHTML=CA.renderPanel(args);
+      var section=t.content.firstElementChild, box=section.querySelector('.panel__info');
+      if (textOnly) section.classList.add('text-block');
       var body=document.createElement('div'); CA.content(body,panelBodyHtml(it.paragraphs));
       // Restore reference text classes after accepting safe rich text.
       body.querySelectorAll('p,li').forEach(function(n){n.classList.add('text');});
-      if(textOnly && it.heading){var h=document.createElement(it.level===''?'p':'h'+(it.level||3));h.className='title-'+(it.titleSize||5)+' mb-16';CA.content(h,it.heading);body.prepend(h);}
       if(i===0 && inside && s.heading){var h=document.createElement('h'+(s.level||2));h.className='title-2 mb-24';CA.content(h,s.heading);box.prepend(h);}
-      var intro=textOnly||inside ? (i?[]:(s.introParas||splitParas(s.intro||''))) : [];
+      var intro=inside && !i ? (s.introParas||splitParas(s.intro||'')) : [];
       var nextBody = body.firstElementChild;
       intro.slice().reverse().forEach(function(p){var n=document.createElement('p');n.className='text';CA.content(n,p);body.prepend(n);});
       if (intro.length && nextBody) nextBody.previousElementSibling.classList.add('mb-24');
@@ -385,9 +381,9 @@
         introParas: splitParas(b.slots.intro || '').map(function (p) { return br(escKeepLinks(p)); }) };
       ho.hotels = (b.slots.hotels || []).map(function (h) {
         var pl = (h.paragraphs && h.paragraphs.length ? h.paragraphs : ['']).map(function (p) {
-          return isPanelList(p) ? { ordered: p.ordered, items: (p.items || []).map(function (x) { return escKeepLinks(x); }) } : escKeepLinks(p);
+          return isPanelList(p) ? { ordered: p.ordered, items: (p.items || []).map(function (x) { return br(escKeepLinks(x)); }) } : escKeepLinks(p);
         });
-        return { rank: escKeepLinks(h.rank || ''), name: escKeepLinks(h.name || ''), href: h.href || '', img: h.img || '', paragraphs: pl.map(function(p){return isPanelList(p)?panelBodyHtml([p]):p;}) };
+        return { rank: escKeepLinks(h.rank || ''), name: escKeepLinks(h.name || ''), href: h.href || '', img: h.img || '', paragraphs: pl };
       });
       return CA.renderHotelRating(ho);
     }
@@ -400,7 +396,7 @@
     if(b.kind==='grid') return [FRAG.panel,FRAG[b.slots.family]];
     if(b.kind==='slider') return [FRAG.panel,FRAG.slider];
     if(b.kind==='tabs') return [FRAG.tabs,FRAG.panel];
-    var key={banner:'banner',panel:'panel',textpanel:'textpanel',text:'textpanel',faq:'faq',accordion:'accordion',table:'table',bigimage:'bigcard',contacts:'contacts',climate:'climate',seolinks:'seo',hotels:'panel',hotelgrid:'hotelgrid'}[b.kind];
+    var key={banner:'banner',panel:'panel',textpanel:'panel',text:'textpanel',faq:'faq',accordion:'accordion',table:'table',bigimage:'bigcard',contacts:'contacts',climate:'climate',seolinks:'seo',hotels:'panel',hotelgrid:'hotelgrid'}[b.kind];
     return key?[FRAG[key]]:[];
   }
   // JS-сниппет блока, который добавляется на страницу один раз (аккордеон, слайдер, табы, SEO-ссылки)
@@ -453,6 +449,13 @@
     wrappers.forEach(function (node) { node.replaceWith.apply(node, Array.from(node.childNodes)); });
     return wrappers.length ? CA.formatCode(template.innerHTML) : code;
   }
+  function spaceLists(section) {
+    function isText(node) { return node && node.matches('p,h1,h2,h3,h4,h5,h6') && node.textContent.trim(); }
+    section.querySelectorAll('ul, ol').forEach(function (list) {
+      if (isText(list.previousElementSibling)) list.style.marginTop = '10px';
+      if (isText(list.nextElementSibling)) list.style.marginBottom = '10px';
+    });
+  }
   function assemble(ps, preview) {
     var result=[], styles=[], scripts=[], previous=null, previousIndex=-1;
     ps.forEach(function(p){
@@ -462,6 +465,7 @@
       var template = document.createElement('template'); template.innerHTML = parts.html;
       var block = state.blocks[p.index];
       Array.from(template.content.children).forEach(function (node, j) {
+        if (block.override == null && block.kind !== 'tplraw') spaceLists(node);
         var tight = j ? block.override == null : previousIndex === p.index - 1 && tightBefore(p.index);
         if (tight && previous && previous.matches('section.coral') && node.matches('section.coral')) {
           previous.style.paddingBottom = '0';
@@ -823,7 +827,7 @@
   function panelEditor(it, pi, uid, noImg) {
     return '<div class="cb-card" data-pi="' + pi + '">' +
       '<div class="cb-card-head"><span>' + (noImg ? 'Блок' : 'Текст с картинкой') + ' ' + (pi + 1) + '</span>' + cardTools('panels', pi, 'del-panel', 'data-pi') + '</div>' +
-      '<div class="cb-field"><div class="cb-lbl-row"><span class="cb-lbl">Заголовок (необязательно)</span><span class="cb-head-ctrls">' + panelLevelSel(it.level, pi) + titleSizeCtrl(it.titleSize, 5, uid + ':p' + pi, 'data-pf="titleSize" data-pi="' + pi + '"') + '</span></div><input data-pf="heading" data-pi="' + pi + '" value="' + esc(it.heading) + '"></div>' +
+      '<div class="cb-field"><div class="cb-lbl-row"><span class="cb-lbl">Заголовок (необязательно)</span><span class="cb-head-ctrls">' + panelLevelSel(it.level, pi) + titleSizeCtrl(it.titleSize, 2, uid + ':p' + pi, 'data-pf="titleSize" data-pi="' + pi + '"') + '</span></div><input data-pf="heading" data-pi="' + pi + '" value="' + esc(it.heading) + '"></div>' +
       '<div class="cb-field"><span class="cb-lbl">Текст</span><div class="cb-textwrap"><textarea data-pf="paragraphs" data-pi="' + pi + '" rows="3">' + esc(serializePanelBlocks(it.paragraphs)) + '</textarea><button type="button" class="cb-linkbtn">🔗 Ссылка</button></div>' + BODY_HINT_LIST + '</div>' +
       '<div class="cb-grid2">' +
         field('Текст кнопки', '<input data-pf="btnText" data-pi="' + pi + '" value="' + esc(it.btnText || '') + '" placeholder="' + esc(CA.CTA_TEXT) + '">') +
@@ -1909,7 +1913,7 @@
         s.panels = units.map(function (p) { return { heading: p.heading, level: p.level, paragraphs: p.paragraphs.length ? p.paragraphs : [''], img: (imgCount > 0 && !p.hasImg) ? '' : (p.imgSrc || IMG_PANEL), btnText: p.btnText || '', btnHref: p.btnHref || '' }; });
       } else {
         // 0–1 картинки: части строим по подзаголовкам/абзацам; картинку привязываем к её части,
-        // остальным частям картинку НЕ даём (панель без картинки → «просто текст»). Задача: текст с картинкой только там, где картинка есть.
+        // Остальные части остаются панелями без картинки.
         var panels = [], cur = null, pendImg = false, pendSrc = '';
         function np() { var p = { heading: '', level: 3, paragraphs: [], hasImg: false, imgSrc: '' }; panels.push(p); return p; }
         function take() { if (pendImg) { if (cur) { cur.hasImg = true; if (pendSrc && !cur.imgSrc) cur.imgSrc = pendSrc; } pendImg = false; pendSrc = ''; } }

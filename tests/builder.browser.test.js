@@ -172,6 +172,39 @@ const path = require('node:path');
   assert.ok(workflow.autoJoined && workflow.separate && workflow.rejoined);
   assert.equal(workflow.once,1);assert.equal(workflow.twice,1);assert.equal(workflow.hasGlobal,false);
   for(const text of ['Paragraph one.','Paragraph two.','Paragraph three.'])assert.ok(workflow.final.includes(text));
+  const listLayout=await page.evaluate(()=>{
+    const T=window.__test, p=text=>({type:'p',text}), list=ordered=>({type:'list',ordered,items:['Пункт']});
+    const block=items=>T.blockFromSection('textpanel',{heading:null,items});
+    T.state.blocks=[
+      block([p('Перед'),list(false),p('После')]),
+      block([p('Перед'),list(true)]),
+      block([list(false),p('После')]),
+      block([list(true)]),
+    ];
+    const doc=new DOMParser().parseFromString(T.fullCode(),'text/html');
+    return {
+      lists:Array.from(doc.querySelectorAll('ul,ol'),n=>[n.tagName,n.style.marginTop,n.style.marginBottom]),
+      panels:doc.querySelectorAll('.panel:not(:has(.panel__img)) > .panel__col > .panel__info').length
+    };
+  });
+  assert.deepEqual(listLayout.lists,[['UL','10px','10px'],['OL','10px',''],['UL','','10px'],['OL','','']]);
+  assert.equal(listLayout.panels,4);
+  const thaiFile=process.env.THAI_DOCX_SAMPLE;
+  if(thaiFile){
+    await page.route('**/thai-sample.docx',route=>route.fulfill({path:thaiFile}));
+    const thai=await page.evaluate(async ()=>{
+      const T=window.__test;
+      const text=T.docxToText(await (await fetch('/thai-sample.docx')).arrayBuffer());
+      T.importFromText(text,'thailand',true);
+      const doc=new DOMParser().parseFromString(T.fullCode(),'text/html');
+      const rules=Array.from(doc.querySelectorAll('h3')).find(h=>h.textContent.trim()==='Правила посещения и ограничения');
+      const panel=rules?.closest('.panel');
+      const list=panel?.querySelector('ul,ol');
+      return {rules:!!panel,photo:!!panel?.querySelector('.panel__img'),items:list?.children.length,
+        top:list?.style.marginTop,bottom:list?.style.marginBottom,photoPanels:doc.querySelectorAll('.panel__img').length};
+    });
+    assert.deepEqual({...thai,photoPanels:thai.photoPanels>0},{rules:true,photo:false,items:5,top:'10px',bottom:'',photoPanels:true});
+  }
   const faqFile=process.env.FAQ_DOCX_SAMPLE;
   if(faqFile) await page.route('**/faq-sample.docx',route=>route.fulfill({path:faqFile}));
   const faq=await page.evaluate(async useDocx=>{
@@ -274,7 +307,7 @@ const path = require('node:path');
     return {accordion,classes:Array.from(doc.querySelectorAll('.panel')).map(n=>n.className),tags:Array.from(doc.querySelectorAll('.panel__info > p')).map(n=>n.textContent),css:css.includes('.card__item'),restored,docx:T.docxToText(zip.buffer)};
   });
   assert.ok(regression.accordion.includes('SECTION_HEADING')&&regression.accordion.includes('LEAD_TEXT'));
-  assert.deepEqual(regression.classes,['panel','panel panel--reverse']);
+  assert.deepEqual(regression.classes,['panel','panel','panel panel--reverse']);
   assert.ok(regression.tags.includes('One')&&regression.tags.includes('Two'));
   assert.equal(regression.css,true);
   assert.equal(regression.restored,'SAVED_TEXT');
