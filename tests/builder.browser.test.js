@@ -244,6 +244,29 @@ const path = require('node:path');
     return {second:d.querySelector('.panel__buttons a.coral-button--white')?.textContent,location:d.querySelector('.panel__label-text')?.textContent,card:d.querySelector('.card__item a')?.textContent,note:d.querySelector('.turkey-hotels__note')?.textContent,list:d.querySelectorAll('.panel__info li').length};
   });
   assert.equal(fields.second,'Вторая кнопка');assert.equal(fields.location,'Сиде');assert.equal(fields.card,'Стоимость');assert.equal(fields.note,'Примечание таблицы');assert.equal(fields.list,2);
+  for(const [sample,kind] of [[process.env.CHINA_DOCX_SAMPLE,'china'],[process.env.WEDDING_DOCX_SAMPLE,'wedding']]){
+    if(!sample)continue;
+    await page.route('**/'+kind+'-sample.docx',route=>route.fulfill({path:sample}));
+    const result=await page.evaluate(async kind=>{
+      const T=window.__test;
+      const source=T.docxToText(await (await fetch('/'+kind+'-sample.docx')).arrayBuffer());
+      T.importFromText(source,kind,true);
+      const doc=new DOMParser().parseFromString(T.fullCode(),'text/html');
+      return {meta:T.getImport().tzState.result.meta,h2:Array.from(doc.querySelectorAll('h2'),n=>n.textContent),
+        h3:Array.from(doc.querySelectorAll('.panel__info h3'),n=>[n.textContent,n.classList.contains('title-3')])};
+    },kind);
+    if(kind==='china'){
+      const cities=result.h2.filter(h=>/^\d+\. /.test(h));
+      assert.deepEqual(cities.map(h=>+h.split('.')[0]),[1,2,3,4,5,6,7,8]);
+      assert.match(cities[0],/^1\. Шанхай/);
+    }else{
+      assert.equal(result.meta.title,'Свадебный тур в Таиланд: куда отправиться в путешествие');
+      assert.match(result.meta.description,/^Проведите медовый месяц на лучших курортах Таиланда/);
+      assert.equal(result.meta.url,'main/thailand/weddingregthailand');
+      for(const heading of ['Символическая церемония','Официальная регистрация','Медовый месяц'])assert.ok(result.h3.some(([name,size])=>name===heading&&size),heading);
+    }
+    console.log('Actual DOCX import:',kind,'ok');
+  }
   const result=await page.evaluate(async()=>{
     const T=window.__test;
     const kinds=['banner','text','contacts','cards','grid','panel','textpanel','slider','table','bigimage','tabs','climate','seolinks','faq','accordion','hotelgrid','hotels'];
@@ -395,6 +418,69 @@ const path = require('node:path');
   await output.evaluate(html=>{document.querySelector('#cb-live').innerHTML=html;document.querySelector('#cb-live-empty').style.display='none';},preview.html);
   assert.equal(await output.locator('#cb-live').evaluate(n=>n.getBoundingClientRect().width),1528);
   await output.screenshot({path:path.join(__dirname,'../docs/preview-wide.png'),fullPage:true});
+  await page.evaluate(()=>window.addEventListener('pagehide',()=>{
+    localStorage.removeItem('coral-builder-pages-v1');
+    localStorage.setItem('coral-builder-v1',JSON.stringify({blocks:[{kind:'text',slots:{paragraphs:['Старый черновик']}}]}));
+  },{once:true}));
+  await page.reload();
+  await page.waitForFunction(()=>window.__test?.fullCode().includes('Старый черновик'));
+  assert.equal(await page.locator('#page-tab-list .page-tab').count(),1);
+  await page.evaluate(()=>{document.body.style.minHeight='250vh';window.scrollTo(0,600);});
+  await page.waitForFunction(()=>window.scrollY>100);
+  assert.equal((await page.locator('#page-tabs').boundingBox()).y,0);
+  await page.locator('#page-new').click();
+  assert.equal(await page.locator('body').evaluate(n=>n.className.includes('mode-import')||n.className.includes('mode-builder')),false);
+  assert.ok(await page.evaluate(()=>window.scrollY>100));
+  await page.evaluate(()=>{document.body.style.minHeight='';window.scrollTo(0,0);});
+  await page.waitForFunction(()=>!document.body.classList.contains('scrolled'));
+  for(const mode of ['builder','import']){
+    await page.locator('.topbar-center [data-mode="'+mode+'"]').click();
+    await page.evaluate(async ()=>{
+      document.querySelector('#canvas').style.minHeight='250vh';
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      window.scrollTo({top:600,behavior:'instant'});
+    });
+    await page.waitForFunction(()=>document.body.classList.contains('scrolled'));
+    const positions=await page.evaluate(()=>{
+      const bar=document.querySelector('#page-tabs').getBoundingClientRect();
+      const controls=Array.from(document.querySelectorAll('#cb-side .cb-tabs button'),n=>n.getBoundingClientRect().top);
+      return {bar:bar.bottom,controls};
+    });
+    assert.ok(positions.controls.length>=3&&positions.controls.every(top=>top>=positions.bar),mode+': '+JSON.stringify(positions));
+    await page.evaluate(()=>{document.querySelector('#canvas').style.minHeight='';window.scrollTo({top:0,behavior:'instant'});});
+    await page.waitForFunction(()=>!document.body.classList.contains('scrolled'));
+  }
+  await page.locator('.topbar-center [data-mode="import"]').click();
+  await page.locator('#tz-text').fill('<h1>Вторая страница\n<h2>Раздел\nЕё текст.');
+  await page.locator('#tz-parse').click();
+  assert.match(await page.locator('#page-tab-list [aria-current="page"]').textContent(),/Вторая страница/);
+  await page.locator('[data-page-switch="0"]').click();
+  assert.equal(await page.locator('#tz-text').inputValue(),'');
+  assert.match(await page.evaluate(()=>window.__test.fullCode()),/Старый черновик/);
+  await page.locator('[data-page-switch="1"]').click();
+  await page.reload();
+  await page.waitForFunction(()=>window.__test?.fullCode().includes('Её текст.'));
+  assert.equal(await page.locator('#page-tab-list .page-tab').count(),2);
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.waitForFunction(()=>!document.body.classList.contains('scrolled'));
+  await page.locator('.topbar-center [data-mode="import"]').click();
+  assert.match(await page.locator('#tz-text').inputValue(),/Вторая страница/);
+  page.once('dialog',d=>d.dismiss());
+  await page.locator('[data-page-close="0"]').click();
+  assert.equal(await page.locator('#page-tab-list .page-tab').count(),2);
+  page.once('dialog',d=>d.accept());
+  await page.locator('[data-page-close="0"]').click();
+  assert.equal(await page.locator('#page-tab-list .page-tab').count(),1);
+  await page.locator('#page-new').click();
+  const zip=await page.evaluate(()=>Array.from(fflate.zipSync({'word/document.xml':fflate.strToU8(
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>&lt;h1&gt;Страница из Google Docs</w:t></w:r></w:p></w:body></w:document>')})));
+  await page.route('**/api/google-docs',route=>{
+    assert.deepEqual(route.request().postDataJSON(),{id:'sample-doc',tab:'t.current',resourcekey:null});
+    return route.fulfill({body:Buffer.from(zip)});
+  });
+  await page.locator('#tz-text').fill('https://docs.google.com/document/d/sample-doc/edit?tab=t.current');
+  await page.locator('#tz-parse').click();
+  await page.waitForFunction(()=>window.__test.fullCode().includes('Страница из Google Docs'));
   await browser.close();
   console.log('builder browser: ok');
 })().catch(e=>{console.error(e);process.exit(1);});

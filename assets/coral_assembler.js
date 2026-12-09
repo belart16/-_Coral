@@ -83,7 +83,7 @@
     var tag = level === '' || level === 'p' ? 'p' : 'h' + Math.max(1, Math.min(6, +level || +h.tagName.slice(1) || 2));
     var next = document.createElement(tag);
     Array.from(h.attributes).forEach(function (a) { next.setAttribute(a.name, a.value); });
-    if (size) next.className = next.className.replace(/title-\d/g, 'title-' + Math.max(1, Math.min(5, +size)));
+    if (size || tag === 'h3') next.className = next.className.replace(/title-\d/g, 'title-' + Math.max(1, Math.min(5, +size || 3)));
     content(next, value); h.replaceWith(next);
     return next;
   }
@@ -169,7 +169,7 @@
     return composed(s, 'cards', function (v) {
       var el = body(template('b05', v), v);
       repeat(el, '.card__item', v.cards, function (n, c) {
-        heading(n, 'h3', c.title, c.level, 5); image(n, '.card__img', c.img, c.title);
+        heading(n, 'h3', c.title, c.level, +c.level === 3 ? 3 : 5); image(n, '.card__img', c.img, c.title);
         var info = n.querySelector('.card__info');
         paragraphs(info, c.paras || [c.text || '']);
         var texts = info.querySelectorAll(':scope > .text');

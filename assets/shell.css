@@ -14,7 +14,9 @@
   --top-h: 58px;
   --shell-gap: 18px;
   --shell-pad: 18px;
-  --sticky-top: 84px;                 /* 12 (top) + ~58 (bar) + 14 (gap) */
+  --page-tabs-h: 34px;
+  --sticky-top: calc(84px + var(--page-tabs-h));
+  --preview-scroll-top: calc(var(--page-tabs-h) + 18px);
 }
 
 /* фон с лёгким фирменным свечением, чтобы стекло было «стеклом» */
@@ -51,7 +53,7 @@ html::-webkit-scrollbar-thumb:hover{ background: #aebdc9 !important; }
 .cb-export-empty{ background: var(--page); border-radius: 15px; }
 
 /* Плавный переход по клику в меню не прячет блок под верхней панелью */
-.canvas .block{ scroll-margin-top: 96px; }
+.canvas .block{ scroll-margin-top: calc(96px + var(--page-tabs-h)); }
 
 /* Импорт: подсветка смысловой секции при связке с превью/кодом */
 .tz-sec-focus{ box-shadow: 0 0 0 3px rgba(0,146,208,.35) !important; border-color: var(--brand) !important; transition: box-shadow .2s, border-color .2s; }
@@ -61,8 +63,17 @@ html::-webkit-scrollbar-thumb:hover{ background: #aebdc9 !important; }
 #tz-result .tz-mk-group{ cursor: pointer; }
 
 /* ---------- ВЕРХНЯЯ СТЕКЛЯННАЯ ПАНЕЛЬ ---------- */
+.page-tabs{ position:sticky; top:0; z-index:62; height:var(--page-tabs-h); display:flex; align-items:center; gap:4px; padding:3px 16px; background:var(--page); border-bottom:1px solid var(--glass-brd); }
+.page-tabs[hidden]{display:none}
+#page-tab-list{display:flex; align-items:center; gap:4px; min-width:0; overflow-x:auto}
+.page-tab{display:flex; flex:none; align-items:center; max-width:235px; color:var(--muted); border-radius:7px; background:var(--glass)}
+.page-tab:has([aria-current="page"]){background:#fff; color:var(--brand-d); box-shadow:inset 0 -2px var(--brand)}
+.page-tabs button{font:600 12px Manrope,sans-serif; color:inherit; border:0; background:none; padding:4px 8px; cursor:pointer}
+.page-tab [data-page-switch]{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#page-new{flex:none; color:var(--brand-d); font-size:17px}
+#page-save-status{flex:none; color:#a32525; font-size:12px}
 .topbar{
-  position: sticky; top: 12px; z-index: 60;
+  position: sticky; top: calc(12px + var(--page-tabs-h)); z-index: 60;
   margin: 12px 16px 0;
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
   height: var(--top-h); padding: 8px 16px;
@@ -308,13 +319,13 @@ html::-webkit-scrollbar-thumb:hover{ background: #aebdc9 !important; }
   body.mode-builder #cb-side, body.mode-import #cb-side{
     display:block; position: sticky; top: var(--sticky-top);
   }
-  /* при прокрутке (панель свёрнута) превью тоже уходит наверх — без пустого места сверху */
-  body.scrolled.mode-builder #cb-side, body.scrolled.mode-import #cb-side{ top: 18px; }
+  /* При прокрутке держим кнопки под закреплёнными вкладками. */
+  body.scrolled.mode-builder #cb-side, body.scrolled.mode-import #cb-side{ top: var(--preview-scroll-top); }
   /* превью перекрывает верхнюю панель ТОЛЬКО в полноэкранном режиме, иначе уходит под неё */
   body.cb-fs-lock #cb-side{ z-index: 9999; }
   #cb-side .cb-right:not(.cb-fs){ position: static; }
   #cb-side .cb-pane[data-pane="preview"] #cb-preview{ height: calc(100vh - var(--sticky-top) - 78px); min-height: 420px; }
-  body.scrolled #cb-side .cb-pane[data-pane="preview"] #cb-preview{ height: calc(100vh - 18px - 78px); }
+  body.scrolled #cb-side .cb-pane[data-pane="preview"] #cb-preview{ height: calc(100vh - var(--preview-scroll-top) - 78px); }
   /* полноэкранный режим: превью тянется до пола, как вкладка «Код» (в фуллскрине верхней панели нет — не вычитаем её высоту) */
   body.cb-fs-lock #cb-side .cb-right.cb-fs .cb-pane[data-pane="preview"] #cb-preview{ height: calc(100vh - 78px); min-height: 0; }
 
@@ -346,6 +357,8 @@ html::-webkit-scrollbar-thumb:hover{ background: #aebdc9 !important; }
    вся навигация — в кнопке справа внизу (выезжающее меню описано в styles.css @max-880)
    ============================================================ */
 @media (max-width: 880px){
+  :root{ --page-tabs-h:0px; }
+  .page-tabs{ display:none; }
   .topbar{ display:none; }                       /* сверху — ничего */
   .shell{ display:block; padding:0; }
   main.canvas{ max-width:none; }

@@ -12,10 +12,10 @@
 
   // <h2>… (с необязательным markdown-префиксом «## ») — самый надёжный сигнал заголовка.
   // Допускаем и кириллическую «Н» в маркере (<Н1>) — так его иногда пишут в текстовках.
-  var HEAD_RE = /^\s*(?:#{1,6}\s*)?<[hн]([1-6])>\s*/i;
+  var HEAD_RE = /^\s*<[hн]\s*([1-6])\s*>\s*/i;
   // markdown-заголовок без литерала <hN>: уровень по числу «#»
   var MD_RE = /^\s*(#{1,6})\s+/;
-  var CLOSE_RE = /\s*<\/[hн][1-6]>\s*$/i;
+  var CLOSE_RE = /\s*<\/[hн]\s*[1-6]\s*>\s*$/i;
   // маркеры списка: -, –, —, •, *, ·
   var BULLET_RE = /^\s*[-–—•*·]\s+(.*)$/;
   // реплика прямой речи («— Было здорово, — говорит турист»): после запятой/!/?/… идёт тире — это не пункт списка
@@ -43,11 +43,17 @@
   function splitRow(line) { return line.replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); }); }
   function isSepRow(cells) { return cells.length > 0 && cells.every(function (c) { return /^:?-{2,}:?$/.test(c.replace(/\s/g, '')); }); }
 
+  function plain(line) { return line.replace(/<\/?(?:a|b|strong|em|i|u|span)\b[^>]*>/gi, '').replace(/&nbsp;/gi, ' ').trim(); }
+  function metaField(line) {
+    var m = plain(line).replace(HEAD_RE, '').replace(CLOSE_RE, '').replace(/[*_]{1,3}(?=\s|[:：—–-]|$)|^\s*[*_]{1,3}/g, '')
+      .match(/^(?:(?:seo|meta)[\s-]+)?(title|description|мета[\s-]*(?:заголовок|описание)|(?:сео|seo)[\s-]+(?:заголовок|описание)|url(?:\s+страницы)?|slug|ссылка(?:\s*\(путь\)|\s+на страницу)?|адрес страницы|путь)\s*(?:[:：=—–-]\s*(.*))?$/i);
+    if (!m) return null;
+    var key = /title|заголовок/i.test(m[1]) ? 'title' : /description|описание/i.test(m[1]) ? 'description' : 'url';
+    return { key: key, text: (m[2] || '').trim(), bare: m[2] == null };
+  }
   function isMeta(line) {
     var l = line.trim();
     if (!l) return true;
-    if (/^title\s*:/i.test(l)) return true;
-    if (/^description\s*:/i.test(l)) return true;
     if (/text\.ru\/antiplagiat/i.test(l)) return true;
     if (/^\[\^/.test(l)) return true; // сноска [^c0]
     return false;
@@ -59,14 +65,26 @@
   var HEAD_MAX = 120; // заголовки короткие: длинная строка с меткой — скорее абзац
   // {level, text} | null
   function asHeading(line) {
-    line = line.replace(/<\/?b>/g, ''); // жирный пункт из .docx («<b>H2: …</b>») заголовку не мешает
-    var m = line.match(HEAD_RE);
-    if (m) return { level: +m[1], text: line.replace(HEAD_RE, '').replace(CLOSE_RE, '').replace(HLABEL_RE, '').trim() };
-    var mm = line.match(MD_RE);
-    if (mm) return { level: mm[1].length, text: line.replace(MD_RE, '').replace(CLOSE_RE, '').replace(HLABEL_RE, '').trim() };
-    var lm = line.match(HLABEL_RE);
-    if (lm) { var t = line.replace(HLABEL_RE, '').replace(CLOSE_RE, '').trim(); if (t && t.length <= HEAD_MAX) return { level: +lm[1], text: t }; }
-    return null;
+    line = line.replace(/<\/?(?:b|strong)>/gi, '').trim();
+    var number = '', md = 0, prefix;
+    while ((prefix = line.match(MD_RE) || line.match(/^(\d+[.)])\s+/) || line.match(/^[-–—•*·]\s+(?=<|[[(]?\s*[hн]\s*[1-6])/i))) {
+      if (prefix[0][0] === '#') md = prefix[1].length;
+      else if (prefix[1]) number = prefix[1] + ' ';
+      line = line.slice(prefix[0].length);
+    }
+    var tag = line.match(HEAD_RE), label = line.match(HLABEL_RE);
+    var inlineTag = !tag && line.match(/<[hн]\s*([1-6])\s*>/i);
+    var suffix = line.match(/\s+(?:[\[(]\s*[hн]\s*([1-6])\s*[\])]|[—–:]\s*[hн]\s*([1-6]))\s*$/i);
+    var lead = tag || label;
+    var level = lead ? +lead[1] : inlineTag ? +inlineTag[1] : suffix ? +(suffix[1] || suffix[2]) : md;
+    if (!level) return null;
+    var text = line.slice(lead ? lead[0].length : 0, suffix ? suffix.index : undefined);
+    if (inlineTag) text = text.replace(inlineTag[0], ' ').replace(/[ \t]{2,}/g, ' ');
+    text = text.replace(CLOSE_RE, '').replace(HLABEL_RE, '').trim();
+    var embedded = text.match(/^(\d+[.)]\s+)/);
+    if (embedded) text = embedded[1] + text.slice(embedded[0].length).replace(HLABEL_RE, '');
+    if (!text || (!tag && !inlineTag && !md && text.length > HEAD_MAX)) return null;
+    return { level: level, text: (/^\d+[.)]\s/.test(text) ? '' : number) + text };
   }
 
   function urlOf(line) { var m = line.match(URLONLY_RE); return m ? m[1] : null; }
@@ -117,11 +135,11 @@
     function pushCur() { closeList(); if (cur && (cur.heading || cur.items.length)) out.sections.push(cur); cur = null; }
     function openSection(heading) { pushCur(); afterTitle = false; cur = { heading: heading || null, items: [] }; }
     // значение мета-поля (Title/Description) со следующей непустой строки, если после «:» на текущей строке пусто
-    function metaValueBelow(idx) {
+    function metaValueBelow(idx, key) {
       var j = idx + 1; while (j < lines.length && !lines[j].trim()) j++;
       if (j >= lines.length) return null;
-      var nxt = lines[j].trim();
-      if (/^(title|description)\s*:/i.test(nxt) || asHeading(lines[j]) || /^https?:\/\//i.test(nxt)) return null; // не метка/заголовок/ссылка
+      var nxt = plain(lines[j]);
+      if (metaField(nxt) || asHeading(lines[j]) || (key !== 'url' && /^https?:\/\//i.test(nxt))) return null;
       return { text: nxt, at: j };
     }
 
@@ -129,18 +147,22 @@
       var rawLine = lines[i], line = rawLine.trim();
       // мета-шапка страницы: Title / Description / URL страницы — вынимаем отдельно, до основного разбора
       // мета-шапка: Title / Description. Значение может стоять на той же строке ИЛИ на следующей (частый случай из .docx)
-      var tm = line.match(/^title\s*:\s*(.*)$/i);
-      if (tm) { var tv = tm[1].trim(); if (!tv) { var mb = metaValueBelow(i); if (mb) { tv = mb.text; i = mb.at; } } if (tv) out.meta.title = tv; continue; }
-      var dm = line.match(/^description\s*:\s*(.*)$/i);
-      if (dm) { var dv = dm[1].trim(); if (!dv) { var mb2 = metaValueBelow(i); if (mb2) { dv = mb2.text; i = mb2.at; } } if (dv) out.meta.description = dv; continue; }
-      // URL страницы в шапке: либо голая ссылка, либо с меткой «URL:» перед ней (как Title:/Description:)
-      if (!seenHeading && !/text\.ru\/antiplagiat/i.test(line) && !imageLinkOf(line) && classifyUrl(line.replace(/^url\s*[:—-]\s*/i, '').trim()).type !== 'image') { /* сток/картинка до H1 — не адрес страницы */ var um = line.match(/^(?:url\s*[:—-]\s*)?https?:\/\/[^\/\s]+\/([^\s?#]+)/i); if (um) { out.meta.url = um[1].replace(/\/+$/, ''); continue; } }
-      // «url: …» — адрес страницы, где бы ни стоял (в «Расширении структуры» он идёт после H1).
-      // Word рвёт такую ссылку на куски с чужим href, поэтому берём видимый текст, а не адрес ссылки.
-      var ul = line.match(/^url\s*[:—-]\s*(.+)$/i);
-      if (ul) { var up = ul[1].replace(/<[^>]+>/g, '').replace(/\s+/g, '').match(/^https?:\/\/[^\/]+\/([^?#]+)/i); if (up) { if (!out.meta.url) out.meta.url = up[1].replace(/\/+$/, ''); continue; } }
-      var shortPath = (ul ? ul[1] : line).replace(/<[^>]+>/g, '').trim();
-      if ((ul || !seenHeading) && /^\/?[a-z0-9]+(?:[-_/][a-z0-9]+)+\/?$/i.test(shortPath)) {
+      var field = metaField(line);
+      if (field && field.bare && seenHeading && !(afterTitle && !cur)) field = null;
+      if (field && !field.text) { var below = metaValueBelow(i, field.key); if (below) { field.text = below.text; i = below.at; } }
+      if (field && field.key !== 'url') { if (field.text) out.meta[field.key] = field.text; continue; }
+      if (field) {
+        var path = headingUrl(field.text) || (/^\/?[a-z0-9][\w/-]*\/?$/i.test(field.text) ? field.text.replace(/^\/+|\/+$/g, '') : '');
+        if (path && !out.meta.url) out.meta.url = path;
+        continue;
+      }
+      // Голая ссылка либо короткий путь в шапке до первого заголовка.
+      if (!seenHeading && !/text\.ru\/antiplagiat/i.test(line) && !imageLinkOf(line) && classifyUrl(line).type !== 'image') {
+        var um = line.match(/^https?:\/\/[^\/\s]+\/([^\s?#]+)/i);
+        if (um) { if (!out.meta.url) out.meta.url = um[1].replace(/\/+$/, ''); continue; }
+      }
+      var shortPath = line.replace(/<[^>]+>/g, '').trim();
+      if (!seenHeading && /^\/?[a-z0-9]+(?:[-_/][a-z0-9]+)+\/?$/i.test(shortPath)) {
         if (!out.meta.url) out.meta.url = shortPath.replace(/^\/+|\/+$/g, '');
         continue;
       }

@@ -317,7 +317,7 @@
       var body=document.createElement('div'); CA.content(body,panelBodyHtml(it.paragraphs));
       // Restore reference text classes after accepting safe rich text.
       body.querySelectorAll('p,li').forEach(function(n){n.classList.add('text');});
-      if(i===0 && inside && s.heading){var h=document.createElement('h'+(s.level||2));h.className='title-2 mb-24';CA.content(h,s.heading);box.prepend(h);}
+      if(i===0 && inside && s.heading){var h=document.createElement('h'+(s.level||2));h.className='title-'+(s.titleSize||(+s.level===3?3:2))+' mb-24';CA.content(h,s.heading);box.prepend(h);}
       var intro=inside && !i ? (s.introParas||splitParas(s.intro||'')) : [];
       var nextBody = body.firstElementChild;
       intro.slice().reverse().forEach(function(p){var n=document.createElement('p');n.className='text';CA.content(n,p);body.prepend(n);});
@@ -540,16 +540,45 @@
 
   // --- автосохранение: блоки сборщика и разбор импорта живут в этом браузере (localStorage), пока их не заменит
   // новый импорт или «Очистить». Сохраняем после каждой перерисовки превью — она идёт после любой правки.
-  var SAVE_KEY = 'coral-builder-v1', saveTimer = 0, restored = false;
-  function saveSoon() {
-    if (!restored) return; // до восстановления не затираем сохранённое пустым состоянием
+  var SAVE_KEY = 'coral-builder-v1', PAGES_KEY = 'coral-builder-pages-v1', saveTimer = 0, restored = false;
+  var pages = [], activePage = null, pageNumber = 0;
+  function snapshotPage() {
+    var draft = document.getElementById('tz-text');
+    return { blocks: state.blocks, tz: tzState, importMap: importMap, importSeq: importSeq, templateVersion: '2026-11-17',
+      importTemplate: importTemplate, tzUnlocked: tzUnlocked, draft: draft ? draft.value : '' };
+  }
+  function savePages() {
+    if (!activePage) return;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(function () {
-      try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify({ blocks: state.blocks, tz: tzState, importMap: importMap, importSeq: importSeq,
-          templateVersion: '2026-11-17', importTemplate: importTemplate, tzUnlocked: tzUnlocked }));
-      } catch (e) { console.warn('[автосохранение] не удалось сохранить', e); }
-    }, 400);
+    activePage.data = snapshotPage();
+    persistPages();
+  }
+  function persistPages() {
+    var status = document.getElementById('page-save-status');
+    try {
+      localStorage.setItem(PAGES_KEY, JSON.stringify({ pages: pages, active: activePage.number }));
+      if (status) status.textContent = '';
+    } catch (e) {
+      if (status) status.textContent = 'Не удалось сохранить вкладки в браузере';
+      console.warn('[автосохранение]', e);
+    }
+  }
+  function saveSoon() {
+    if (!restored) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(savePages, 400);
+  }
+  function applyPage(data) {
+    state.blocks = data.blocks || [];
+    state.blocks.forEach(function (b) {
+      if (data.templateVersion !== '2026-11-17' && b.override != null) b._legacyOverride = true;
+      if (b.kind === 'tplraw' && b.slots.file && tplFixed[b.slots.file] != null) b.slots.html = tplFixed[b.slots.file];
+    });
+    tzState = data.tz || { result: null, fileName: '' }; importMap = data.importMap || {};
+    importSeq = data.importSeq || 0; tzUnlocked = data.tzUnlocked || {};
+    importTemplate = pageTemplates.some(function (t) { return t.id === data.importTemplate; }) ? data.importTemplate : 'article';
+    var draft = document.getElementById('tz-text');
+    if (draft) draft.value = data.draft || '';
   }
   function restoreSaved() {
     restored = true;
@@ -560,15 +589,68 @@
       } catch (backupError) { console.warn('[резервная копия] Исходная работа будет восстановлена, но для отдельной копии не хватило места.', backupError); }
       var d = JSON.parse(saved || 'null');
       if (!d || !Array.isArray(d.blocks)) return false;
-      state.blocks = d.blocks;
-      state.blocks.forEach(function(b){
-        if(d.templateVersion!=='2026-11-17' && b.override!=null)b._legacyOverride=true;
-        if(b.kind==='tplraw' && b.slots.file && tplFixed[b.slots.file]!=null)b.slots.html=tplFixed[b.slots.file];
-      }); tzState = d.tz || { result: null, fileName: '' }; importMap = d.importMap || {}; importSeq = d.importSeq || 0;
-      tzUnlocked = d.tzUnlocked || {};
-      if (pageTemplates.some(function (t) { return t.id === d.importTemplate; })) importTemplate = d.importTemplate;
+      applyPage(d);
       return true;
     } catch (e) { console.warn('[автосохранение] сохранённая работа не прочиталась', e); return false; }
+  }
+  function pageName(page) {
+    var data = page === activePage ? snapshotPage() : page.data;
+    var banner = data.blocks && data.blocks.find(function (b) { return b.kind === 'banner'; });
+    return (banner && bannerTitle(banner.slots.title).replace(/<[^>]+>/g, '')) || (data.tz && data.tz.fileName) || 'Страница ' + page.number;
+  }
+  function renderPageTabs() {
+    document.getElementById('page-tab-list').innerHTML = pages.map(function (page, i) {
+      var name = esc(pageName(page));
+      return '<div class="page-tab"><button type="button" data-page-switch="' + i + '" title="' + name + '"' +
+        (page === activePage ? ' aria-current="page"' : '') + '>' + name + '</button>' +
+        '<button type="button" data-page-close="' + i + '" aria-label="Закрыть: ' + name + '">×</button></div>';
+    }).join('');
+  }
+  function activatePage(page) {
+    clearTimeout(saveTimer);
+    importRequest++;
+    activePage = page; applyPage(page.data);
+    insertAfterSec = -2; workBlock = -1;
+    syncImportTemplate(); clearImportError(); renderParsed(); refreshAll(); renderPageTabs(); persistPages();
+    if (currentMode !== 'reference') window.scrollTo(0, 0);
+    var selected = document.querySelector('#page-tab-list [aria-current="page"]');
+    if (selected) {
+      var list = document.getElementById('page-tab-list'), bounds = list.getBoundingClientRect(), item = selected.parentNode.getBoundingClientRect();
+      if (item.right > bounds.right) list.scrollLeft += item.right - bounds.right;
+      else if (item.left < bounds.left) list.scrollLeft -= bounds.left - item.left;
+    }
+  }
+  function newPage() {
+    var page = { number: ++pageNumber, data: {} }; pages.push(page); return page;
+  }
+  function setupPages() {
+    restored = true;
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(PAGES_KEY)); } catch (e) { console.warn('[вкладки]', e); }
+    if (saved && Array.isArray(saved.pages)) pages = saved.pages.filter(function (p) { return p && Number.isInteger(p.number) && p.data; });
+    pageNumber = pages.reduce(function (n, p) { return Math.max(n, p.number); }, 0);
+    if (!pages.length) {
+      var page = newPage();
+      if (restoreSaved()) page.data = snapshotPage();
+    }
+    var bar = document.getElementById('page-tabs'); bar.hidden = false;
+    bar.addEventListener('click', function (e) {
+      var t = e.target, close = t.dataset.pageClose, index = t.dataset.pageSwitch;
+      if (close != null) {
+        var target = pages[+close];
+        if (!confirm('Закрыть вкладку «' + pageName(target) + '»? Её черновик будет удалён.')) return;
+        if (target !== activePage) savePages();
+        pages.splice(+close, 1);
+        if (target === activePage) activatePage(pages[Math.min(+close, pages.length - 1)] || newPage());
+        else { renderPageTabs(); persistPages(); }
+      } else if (index != null && pages[+index] !== activePage) {
+        savePages(); activatePage(pages[+index]);
+      } else if (t.id === 'page-new') {
+        savePages(); activatePage(newPage());
+      }
+    });
+    window.addEventListener('pagehide', savePages);
+    activatePage(pages.find(function (p) { return saved && p.number === saved.active; }) || pages[0]);
   }
   function scrollPreviewToEnd() {
     setTimeout(function () {
@@ -827,7 +909,7 @@
   function panelEditor(it, pi, uid, noImg) {
     return '<div class="cb-card" data-pi="' + pi + '">' +
       '<div class="cb-card-head"><span>' + (noImg ? 'Блок' : 'Текст с картинкой') + ' ' + (pi + 1) + '</span>' + cardTools('panels', pi, 'del-panel', 'data-pi') + '</div>' +
-      '<div class="cb-field"><div class="cb-lbl-row"><span class="cb-lbl">Заголовок (необязательно)</span><span class="cb-head-ctrls">' + panelLevelSel(it.level, pi) + titleSizeCtrl(it.titleSize, 2, uid + ':p' + pi, 'data-pf="titleSize" data-pi="' + pi + '"') + '</span></div><input data-pf="heading" data-pi="' + pi + '" value="' + esc(it.heading) + '"></div>' +
+      '<div class="cb-field"><div class="cb-lbl-row"><span class="cb-lbl">Заголовок (необязательно)</span><span class="cb-head-ctrls">' + panelLevelSel(it.level, pi) + titleSizeCtrl(it.titleSize, +it.level === 3 ? 3 : 2, uid + ':p' + pi, 'data-pf="titleSize" data-pi="' + pi + '"') + '</span></div><input data-pf="heading" data-pi="' + pi + '" value="' + esc(it.heading) + '"></div>' +
       '<div class="cb-field"><span class="cb-lbl">Текст</span><div class="cb-textwrap"><textarea data-pf="paragraphs" data-pi="' + pi + '" rows="3">' + esc(serializePanelBlocks(it.paragraphs)) + '</textarea><button type="button" class="cb-linkbtn">🔗 Ссылка</button></div>' + BODY_HINT_LIST + '</div>' +
       '<div class="cb-grid2">' +
         field('Текст кнопки', '<input data-pf="btnText" data-pi="' + pi + '" value="' + esc(it.btnText || '') + '" placeholder="' + esc(CA.CTA_TEXT) + '">') +
@@ -952,7 +1034,7 @@
 
   function blockEditor(b, i, tint) {
     var s = b.slots, inner = '', uid = blockUid(b);
-    function tsc(def) { return titleSizeCtrl(s.titleSize, def, uid + ':main', 'data-f="titleSize"', (+s.level >= 3 ? 2 : 1)); }
+    function tsc(def) { return titleSizeCtrl(s.titleSize, +s.level === 3 ? 3 : def, uid + ':main', 'data-f="titleSize"', (+s.level >= 3 ? 2 : 1)); }
     if (b.kind === 'nav') {
       var items = navData().items;
       var list = items.length ? items.map(function (it) { return '<span class="cb-navchip">' + esc(it.label) + '</span>'; }).join('') : '<span class="cb-navempty">Пока пусто — заполните «Название в навигации» в других блоках.</span>';
@@ -1247,6 +1329,7 @@
       else if (f === 'paragraphs') s.paragraphs = splitParas(t.value);
       else s[f] = t.value;
       b.override = undefined; refreshOutputs();
+      if (f === 'title' && b.kind === 'banner' && activePage) renderPageTabs();
       if (f === 'navLabel' || f === 'anchor') updateNavCard(); // обновить только чипы навигации
     } else if (t.dataset.cf) {
       s.cards[+t.dataset.ci][t.dataset.cf] = t.value; b.override = undefined; refreshOutputs();
@@ -1663,7 +1746,7 @@
       items.forEach(function (it) {
         if (it.type === 'sub') {
           if (!seenList && !units.length && !heading) { heading = it.text; headingLevel = it.level || 0; } // ведущий подзаголовок = заголовок блока
-          else { flush(); units.push({ title: it.text, text: '', fromList: false }); }
+          else { flush(); units.push({ title: it.text, level: it.level, text: '', fromList: false }); }
         } else if (it.type === 'list') {
           flush(); seenList = true;
           var last = units[units.length - 1];
@@ -1681,7 +1764,7 @@
       // без списка: подзаголовки = карточки (заголовок + тело); абзацы до первого подзаголовка — вводный
       var mode = 'lead';
       items.forEach(function (it) {
-        if (it.type === 'sub') { flush(); units.push({ title: it.text, text: '', fromList: false }); mode = 'units'; }
+        if (it.type === 'sub') { flush(); units.push({ title: it.text, level: it.level, text: '', fromList: false }); mode = 'units'; }
         else if (it.type === 'p') {
           var bl = boldLead(it.text);
           if (bl) { flush(); units.push({ title: bl.title, text: bl.text, fromList: false }); mode = 'units'; return; }
@@ -1805,18 +1888,18 @@
       });
       hotels.forEach(function (h) { if (!h.paragraphs.length) h.paragraphs = ['']; });
       s.level = hLvl || 3; // уровень заголовка-отеля — как в документе (обычно h3)
+      if (hLvl === 3) s.titleSize = 3;
       s.hotels = hotels.length ? hotels : [newHotel()];
       s.intro = intro.join('\n\n');
       return { kind: kind, slots: s };
     } else if (kind === 'cards') {
       var cu = extractUnits(sec);
-      var cards = cu.units.map(function (u) { return { title: u.title, text: u.text, img: IMG_CARD, level: '' }; });
+      var cards = cu.units.map(function (u) { return { title: u.title, text: u.text, img: IMG_CARD, level: u.level || '' }; });
       if (!cards.length) { cards = cu.lead.map(function (t) { return { title: '', text: t, img: IMG_CARD, level: '' }; }); cu.lead = []; }
       if (!cards.length) cards = [newCard(), newCard()];
       if (cu.trailing && cu.trailing.length) s.afterText = cu.trailing.join('\n\n'); // завершающий абзац → текст под блоком
       var cHead = headText || cu.heading; // заголовок блока: заголовок секции (часть 1) либо ведущий подзаголовок части
       s.level = (headText ? (sec.heading && sec.heading.level) : cu.headingLevel) || 2;
-      if (!headText && cu.heading) s.titleSize = 2; // подзаголовок на вынос (h3) → title-2, не title-1
       s.cards = cards;
       var cv = variant != null ? variant : '0'; // в импорте карточки по умолчанию — без картинки
       s.cardsVariant = 'b05_' + cv;
@@ -1830,7 +1913,6 @@
       if (su.trailing && su.trailing.length) s.afterText = su.trailing.join('\n\n'); // завершающий абзац → текст под блоком
       var sHead = headText || su.heading;
       s.level = (headText ? (sec.heading && sec.heading.level) : su.headingLevel) || 2; s.slides = slides; s.perView = 3;
-      if (!headText && su.heading) s.titleSize = 2; // подзаголовок на вынос (h3) → title-2
       var slv = variant != null ? variant : '0'; // в импорте слайдер по умолчанию — без картинки
       s.sliderVariant = slv;
       if (slv !== '0') { s.heading = sHead; s.paragraphs = su.lead.length ? su.lead : ['']; s.img = IMG_PANEL; s.intro = ''; }
@@ -1871,7 +1953,6 @@
       if (gu.trailing && gu.trailing.length) s.afterText = gu.trailing.join('\n\n'); // завершающий абзац → текст под блоком
       var gHead = headText || gu.heading;
       s.family = fam; s.level = (headText ? (sec.heading && sec.heading.level) : gu.headingLevel) || 2; s.cards = gcards;
-      if (!headText && gu.heading) s.titleSize = 2; // подзаголовок на вынос (h3) → title-2
       var gv = variant != null ? variant : (secHasImg(sec) ? '1' : '0');
       s.gridVariant = gv;
       if (gv !== '0') { s.heading = gHead; s.paragraphs = gu.lead.length ? gu.lead : ['']; s.img = IMG_PANEL; s.intro = ''; }
@@ -1930,7 +2011,7 @@
       }
       // часть без собственного H2 секции, но начинающаяся с подзаголовка → он становится заголовком блока (над блоком / внутри — по переключателю)
       if (!leadHandled && !headText && s.panels && s.panels.length && s.panels[0].heading) {
-        s.heading = s.panels[0].heading; s.level = s.panels[0].level || 3; s.titleSize = 2;
+        s.heading = s.panels[0].heading; s.level = s.panels[0].level || 3;
         s.panels[0].heading = ''; s.panels[0].level = 3;
       }
       promoteLoneLinkHeadings(s.panels); // строка-ссылка в начале панели → заголовок панели с уровнем «П»
@@ -2376,6 +2457,29 @@
       return out;
     }
     function directKids(node, tag) { var out = [], k = node.childNodes; for (var i = 0; i < k.length; i++) if (k[i].nodeType === 1 && k[i].tagName === tag) out.push(k[i]); return out; }
+    var numbering = Object.create(null), counters = Object.create(null);
+    function wordValue(node, tag) {
+      var child = node && node.getElementsByTagName(tag)[0]; return child ? child.getAttribute('w:val') : '';
+    }
+    if (files['word/numbering.xml']) {
+      var nums = new DOMParser().parseFromString(FF.strFromU8(files['word/numbering.xml']), 'application/xml');
+      var abstracts = Object.create(null);
+      Array.from(nums.getElementsByTagName('w:abstractNum')).forEach(function (n) { abstracts[n.getAttribute('w:abstractNumId')] = n; });
+      Array.from(nums.getElementsByTagName('w:num')).forEach(function (n) {
+        var id = n.getAttribute('w:numId'), source = abstracts[wordValue(n, 'w:abstractNumId')];
+        if (!source) return;
+        directKids(source, 'w:lvl').forEach(function (lvl) {
+          var depth = lvl.getAttribute('w:ilvl');
+          var over = directKids(n, 'w:lvlOverride').find(function (x) { return x.getAttribute('w:ilvl') === depth; });
+          var format = over && directKids(over, 'w:lvl')[0] || lvl;
+          if (wordValue(format, 'w:numFmt') !== 'decimal') return;
+          numbering[id + ':' + depth] = {
+            start: +(wordValue(over, 'w:startOverride') || wordValue(format, 'w:start') || 1),
+            end: /\)$/.test(wordValue(format, 'w:lvlText')) ? ')' : '.'
+          };
+        });
+      });
+    }
     function cellText(tc) {
       var paras = tc.getElementsByTagName('w:p'), parts = [];
       for (var j = 0; j < paras.length; j++) { var t = paraText(paras[j]).replace(/\u00A0/g, ' ').replace(/<\/?b>/g, '').trim(); if (t) parts.push(t); } // \u0432\u0438\u0434 \u044F\u0447\u0435\u0435\u043A \u0437\u0430\u0434\u0430\u0451\u0442 \u0448\u0430\u0431\u043B\u043E\u043D \u0442\u0430\u0431\u043B\u0438\u0446\u044B
@@ -2399,6 +2503,12 @@
       var lvl = 0, m = sv.match(/(?:heading|заголовок)\s*([1-6])/i) || sv.match(/^([1-6])$/); if (m) lvl = +m[1];
       var isList = p.getElementsByTagName('w:numPr').length > 0 || /^list/i.test(sv);
       var ordered = /number/i.test(sv);
+      var numPr = p.getElementsByTagName('w:numPr')[0], numKey = wordValue(numPr, 'w:numId') + ':' + (wordValue(numPr, 'w:ilvl') || '0');
+      var num = numbering[numKey], marker = '';
+      if (num && raw.trim()) {
+        counters[numKey] = numKey in counters ? counters[numKey] + 1 : num.start;
+        marker = counters[numKey] + num.end + ' ';
+      }
       // абзац мог содержать мягкие переносы (w:br) — каждая строка обрабатывается отдельно
       var segs = raw.split('\n');
       for (var si = 0; si < segs.length; si++) {
@@ -2407,8 +2517,10 @@
         if (lvl) txt = txt.replace(/<\/?b>/g, ''); // заголовку жирный не нужен, а «<b><h1>…» мешал узнать уже проставленный <h1>
         // стиль «Заголовок N» в Word бывает проставлен по ошибке на обычном абзаце.
         // Явной пометки <hN> в тексте нет → берём за заголовок, только если текст похож на заголовок (короткий).
-        if (lvl && si === 0 && !/^\s*(?:#{1,6}\s*)?<[hн][1-6]>/i.test(txt)) { if (looksLikeHeading(txt)) txt = '<h' + lvl + '>' + txt; }
-        else if (isList && !/^\s*(?:[-–—•*·]|\d{1,2}[.)])\s/.test(txt)) txt = (ordered ? '1. ' : '- ') + txt;
+        var explicit = TZ.asHeading(txt);
+        if (explicit) txt = '<h' + explicit.level + '>' + (/^\d+[.)]\s/.test(explicit.text) ? '' : marker) + explicit.text;
+        else if (lvl && si === 0 && looksLikeHeading(txt)) txt = '<h' + lvl + '>' + marker + txt;
+        else if (isList && !/^\s*(?:[-–—•*·]|\d{1,2}[.)])\s/.test(txt)) txt = (marker || (ordered ? '1. ' : '- ')) + txt;
         lines.push(txt);
       }
     }
@@ -2442,7 +2554,9 @@
     if (e) { e.innerHTML = '<div class="tz-error">Не получилось разобрать: ' + esc(msg) + '</div>'; }
   }
   function clearImportError() { var e = document.getElementById('tz-err'); if (e) e.innerHTML = ''; }
+  var importRequest = 0;
   function importFromText(text, name, noAsk) {
+    importRequest++;
     if (!TZ) return importError('парсер не загружен');
     if (!String(text || '').trim()) return importError('пустой текст'); // пустой ввод — только сообщение, результат и Сборщик не трогаем
     try {
@@ -2457,23 +2571,46 @@
       if (def && def.steps && def.steps.length) applyTemplateSteps(def); // шаблон со стандартной структурой
       else { mergeLinkedHeadingSections(tzState.result); autoMapAfterParse(); } // Статья/Каталог: сначала склеиваем секции-отели (заголовок-ссылка)
       refreshAll(); renderParsed();
+      if (activePage) renderPageTabs();
     }
     catch (e) { importError(e.message || String(e)); }
   }
-  function importFromFile(file) {
+  async function importFromFile(file) {
     if (!file) return;
     var ta = document.getElementById('tz-text'); if (ta) ta.value = ''; // очищаем поле вставки при импорте файлом
     var name = file.name || '';
-    if (/\.docx$/i.test(name)) {
-      var r = new FileReader();
-      r.onload = function () { try { importFromText(docxToText(r.result), name); } catch (e) { importError('не удалось прочитать .docx (' + (e.message || e) + ')'); } };
-      r.onerror = function () { importError('не удалось открыть файл'); };
-      r.readAsArrayBuffer(file);
-    } else if (/\.(txt|md|markdown)$/i.test(name) || (file.type || '').indexOf('text') === 0) {
-      var r2 = new FileReader(); r2.onload = function () { importFromText(String(r2.result || ''), name); }; r2.readAsText(file);
-    } else importError('поддерживаются .docx и .txt/.md — для других форматов вставьте текст');
+    var request = ++importRequest;
+    try {
+      var text = await readImportFile(file);
+      if (request === importRequest) importFromText(text, name);
+    } catch (e) { if (request === importRequest) importError(e.message); }
+  }
+  async function readImportFile(file) {
+    if (/\.docx$/i.test(file.name)) return docxToText(await file.arrayBuffer());
+    if (/\.(txt|md|markdown)$/i.test(file.name) || (file.type || '').startsWith('text')) return file.text();
+    throw new Error('поддерживаются .docx и .txt/.md — для других форматов вставьте текст');
   }
 
+  async function importGoogleDoc(source) {
+    var url = new URL(source.trim()), id = url.pathname.match(/^\/document\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]+)(?:\/|$)/);
+    if (url.origin !== 'https://docs.google.com' || !id) return importError('нужна ссылка на документ Google Docs');
+    var request = ++importRequest, status = document.getElementById('tz-err');
+    status.textContent = 'Загружаем документ Google Docs…';
+    try {
+      var response = await fetch('/api/google-docs', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: id[1], tab: url.searchParams.get('tab'), resourcekey: url.searchParams.get('resourcekey') })
+      });
+      if (!response.ok) {
+        var error = await response.json().catch(function () { return {}; });
+        throw new Error(error.error || 'Для импорта ссылок откройте сборщик через «Открыть сборщик.cmd».');
+      }
+      var data = await response.arrayBuffer();
+      if (request !== importRequest) return;
+      clearImportError();
+      importFromText(docxToText(data), 'Google Docs');
+    } catch (e) { if (request === importRequest) importError(e.message || 'не удалось загрузить документ'); }
+  }
   // ---- Редактирование импорта: удаление строк и вставка документа между блоками ----
   var insertAfterSec = -2; // позиция вставки документа: вставляем после секции с этим индексом (-1 — в начало)
   // пересборка индексов-ключей секций в importMap / tzUnlocked при сдвиге секций на delta (для секций >= fromIdx)
@@ -2503,19 +2640,15 @@
     refreshAll(); renderParsed();
   }
   // прочитать файл-документ (.docx/.txt) в секции TZ и отдать их колбэку (без сброса текущего импорта)
-  function parseDocToSections(file, cb) {
+  async function parseDocToSections(file, cb) {
     if (!file || !TZ) { importError('парсер не загружен'); return; }
-    var name = file.name || '', opt = { contentFromStart: true }; // вставляем весь документ — содержимое без шапки (таблицы/абзацы) не теряем
-    if (/\.docx$/i.test(name)) {
-      var r = new FileReader();
-      r.onload = function () { try { var res = TZ.parse(docxToText(r.result), opt); autolinkResult(res); cb(res.sections || []); } catch (e) { importError('не удалось прочитать .docx (' + (e.message || e) + ')'); } };
-      r.onerror = function () { importError('не удалось открыть файл'); };
-      r.readAsArrayBuffer(file);
-    } else if (/\.(txt|md|markdown)$/i.test(name) || (file.type || '').indexOf('text') === 0) {
-      var r2 = new FileReader();
-      r2.onload = function () { try { var res = TZ.parse(String(r2.result || ''), opt); autolinkResult(res); cb(res.sections || []); } catch (e) { importError(e.message || String(e)); } };
-      r2.readAsText(file);
-    } else importError('поддерживаются .docx и .txt/.md');
+    var request = ++importRequest;
+    try {
+      var text = await readImportFile(file);
+      if (request !== importRequest) return;
+      var res = TZ.parse(text, { contentFromStart: true });
+      autolinkResult(res); cb(res.sections || []);
+    } catch (e) { if (request === importRequest) importError(e.message); }
   }
   // секция-«мусор» для вставки: пустая или состоящая только из голых ссылок/картинок (служебная ссылка в начале дока — её пропускаем)
   function isNoiseSection(s) {
@@ -2712,6 +2845,7 @@
   }
 
   function clearImport() {
+    importRequest++;
     tzState.result = null; tzState.fileName = ''; tzState.rawText = ''; importMap = {}; tzUnlocked = {}; // rawText — иначе смена шаблона пересоберёт очищенное
     state.blocks = state.blocks.filter(function (b) { return !b._id; }); refreshAll();
     var r = document.getElementById('tz-result'); if (r) r.innerHTML = '';
@@ -2739,8 +2873,8 @@
           '<div class="tz-drop-t">Перетащите .docx сюда или нажмите, чтобы выбрать</div>' +
           '<div class="tz-drop-s">Поддерживаются .docx и .txt/.md</div>' +
         '</div>' +
-        '<div class="tz-or"><span>или вставьте текстовку</span></div>' +
-        '<div class="tz-paste"><textarea id="tz-text" placeholder="Вставьте сюда текстовку…" spellcheck="false"></textarea>' +
+        '<div class="tz-or"><span>или вставьте текстовку либо ссылку Google Docs</span></div>' +
+        '<div class="tz-paste"><textarea id="tz-text" placeholder="Текстовка или ссылка на Google Docs…" spellcheck="false"></textarea>' +
           '<button class="cb-copy-all" id="tz-parse">Разобрать</button></div>' +
         '<div id="tz-err" class="tz-err-slot"></div>' +
         '<div id="tz-result"></div>' +
@@ -2762,12 +2896,16 @@
     ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('tz-drag'); }); });
     ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); if (ev === 'dragleave' && drop.contains(e.relatedTarget)) return; drop.classList.remove('tz-drag'); }); });
     drop.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) importFromFile(f); });
-    document.getElementById('tz-parse').addEventListener('click', function () { importFromText(document.getElementById('tz-text').value, 'вставленный текст'); });
+    document.getElementById('tz-parse').addEventListener('click', function () {
+      var text = document.getElementById('tz-text').value.trim();
+      if (/^https:\/\/docs\.google\.com\/\S+$/i.test(text)) importGoogleDoc(text);
+      else importFromText(text, 'вставленный текст');
+    });
+    document.getElementById('tz-text').addEventListener('input', saveSoon);
     var tplSel = document.getElementById('tz-tpl-sel');
     if (tplSel) tplSel.addEventListener('change', function () {
       importTemplate = tplSel.value;
-      var holder = tplSel.parentNode, old = holder.querySelector('.tz-tpl-note'); if (old) old.remove();
-      var cur = templateDef(); if (cur && cur.note) { var dn = document.createElement('div'); dn.className = 'tz-tpl-note'; dn.textContent = cur.note; holder.appendChild(dn); }
+      syncImportTemplate(); saveSoon();
       if (tzState.rawText) importFromText(tzState.rawText, tzState.fileName, true); // переразобрать текущую текстовку под новый шаблон
     });
     root.addEventListener('click', function (e) {
@@ -2826,6 +2964,14 @@
       else if (s && s.classList && s.classList.contains('tz-split-lsel')) splitSetLead(+s.dataset.splitleadSec, +s.dataset.splitleadPart, s.value);
       else if (s && s.classList && s.classList.contains('tz-split-vsel')) splitSetVariant(+s.dataset.splitvarSec, +s.dataset.splitvarPart, s.value);
     });
+  }
+
+  function syncImportTemplate() {
+    var sel = document.getElementById('tz-tpl-sel'); if (!sel) return;
+    sel.value = importTemplate;
+    var holder = sel.parentNode, old = holder.querySelector('.tz-tpl-note'); if (old) old.remove();
+    var cur = templateDef();
+    if (cur && cur.note) { var note = document.createElement('div'); note.className = 'tz-tpl-note'; note.textContent = cur.note; holder.appendChild(note); }
   }
 
   function isDesktop() { return window.matchMedia('(min-width: 881px)').matches; }
@@ -2891,8 +3037,8 @@
     window.addEventListener('resize', function () { if (!isDesktop() && document.body.classList.contains('mode-builder')) setMode('reference'); });
     setupShellChrome();
     loadTemplates().then(function () {
-      var had = restoreSaved(); buildUI(); setMode('reference');
-      if (had) { refreshAll(); if (tzState.result) renderParsed(); } checkDrift().catch(function (e) { console.error('[сверка со справочником]', e); }); }).catch(function (e) {
+      buildUI(); setupPages(); setMode('reference');
+      checkDrift().catch(function (e) { console.error('[сверка со справочником]', e); }); }).catch(function (e) {
       var root = document.getElementById('builder-root');
       if (root) root.innerHTML = '<p style="padding:24px;color:#b00">Не удалось загрузить шаблоны блоков. Откройте через локальный сервер.</p>';
       console.error(e);

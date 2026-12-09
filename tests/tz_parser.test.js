@@ -3,6 +3,13 @@
 const assert = require('assert');
 const P = require('../assets/tz_parser.js');
 const H = (s) => P.asHeading(s);
+for (const raw of ['1. <h2> Шанхай', '<h2>1. Шанхай</h2>', '1) H2: Шанхай', '## 1. <Н2> Шанхай', '1. Шанхай [H2]', '1. Шанхай <h2>']) {
+  assert.deepStrictEqual(H(raw), {level:2,text:raw.startsWith('1)')?'1) Шанхай':'1. Шанхай'}, raw);
+}
+assert.strictEqual(H('1. Обычный пункт списка'),null);
+assert.deepStrictEqual(H('1. Шанхай <h2> — мегаполис'),{level:2,text:'1. Шанхай — мегаполис'});
+assert.deepStrictEqual(P.parse('<b>Title:</b> Свадебный тур\n**Description** — Медовый месяц\nСсылка (путь): main/thailand/weddingregthailand\n<h1>Таиланд').meta,
+  {title:'Свадебный тур',description:'Медовый месяц',url:'main/thailand/weddingregthailand'});
 // краткая схема разбора: «H2:p,list[ol] | …»
 const shape = (txt) => P.parse(txt).sections.map((s) => (s.heading ? 'H' + s.heading.level : s.isLead ? 'lead' : '—') + ':' +
   s.items.map((i) => i.type + (i.type === 'list' ? '[' + (i.ordered ? 'ol' : 'ul') + ']' : '')).join(',')).join(' | ');
